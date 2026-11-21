@@ -77,6 +77,15 @@ type
     procedure WriteSummary; override;
   end;
 
+  cWrapConsole = class(cCHXTWConsole)
+  {< Expose the protected wrapping helpers for the self-test. }
+  public
+    function Cols(const aText : String) : Integer;
+    function Wrap(const aText : String;
+      const aFirstWidth, aNextWidth : Integer;
+      const aFirstPrefix, aNextPrefix : String) : String;
+  end;
+
   cSelfTest = class(cCHXTestGroup)
   private
     procedure CheckCode(const aLabel : String; const aActual,
@@ -110,6 +119,7 @@ type
     procedure CheckDisabledSubtree;
     procedure CheckFailureCollection;
     procedure CheckSummary;
+    procedure CheckConsoleWrap;
     procedure CheckJSONWriter;
     procedure CheckRunCase;
     procedure CheckMustRaise;
@@ -624,6 +634,62 @@ end;
 procedure cSummaryRecorder.WriteSummary;
 begin
   Inc(SummaryCalls);
+end;
+
+function cWrapConsole.Cols(const aText : String) : Integer;
+begin
+  Result := Columns(aText);
+end;
+
+function cWrapConsole.Wrap(const aText : String;
+  const aFirstWidth, aNextWidth : Integer;
+  const aFirstPrefix, aNextPrefix : String) : String;
+begin
+  Result := WrapText(aText, aFirstWidth, aNextWidth,
+    aFirstPrefix, aNextPrefix);
+end;
+
+procedure cSelfTest.CheckConsoleWrap;
+var
+  aConsole : cWrapConsole;
+begin
+  aConsole := cWrapConsole.Create;
+  try
+    CheckCode('wrap: default width', aConsole.TextWidth, 80);
+    CheckCode('wrap: default interval', aConsole.ProgressIntervalMS, 100);
+
+    CheckCode('wrap: ascii columns', aConsole.Cols('abc'), 3);
+    CheckCode('wrap: utf8 columns', aConsole.Cols('áé'), 2);
+    CheckCode('wrap: emoji columns', aConsole.Cols('⚠️'), 1);
+    CheckCode('wrap: indent columns', aConsole.Cols('  ┆ '), 4);
+
+    CheckText('wrap: empty',
+      aConsole.Wrap('', 10, 10, '', '>'), '');
+    CheckText('wrap: short',
+      aConsole.Wrap('uno dos', 10, 10, '', '>'), 'uno dos');
+    CheckText('wrap: words',
+      aConsole.Wrap('uno dos tres cuatro', 7, 7, '', '>'),
+      'uno dos' + LineEnding + '>tres' + LineEnding + '>cuatro');
+    CheckText('wrap: repeated spaces',
+      aConsole.Wrap('aa  bbb', 3, 3, '', '>'),
+      'aa' + LineEnding + '>bbb');
+    CheckText('wrap: prefixes',
+      aConsole.Wrap('uno dos tres', 7, 7, '  ', '    '),
+      '  uno dos' + LineEnding + '    tres');
+    CheckText('wrap: existing breaks',
+      aConsole.Wrap('a' + LineEnding + 'b', 10, 10, '', '>'),
+      'a' + LineEnding + '>b');
+    CheckText('wrap: long word',
+      aConsole.Wrap('abcdefghij', 4, 4, '', '>'),
+      'abcd' + LineEnding + '>efgh' + LineEnding + '>ij');
+    CheckText('wrap: utf8 word',
+      aConsole.Wrap('áéíóú', 2, 2, '', '>'),
+      'áé' + LineEnding + '>íó' + LineEnding + '>ú');
+    CheckText('wrap: disabled',
+      aConsole.Wrap('uno dos', 0, 0, '', '>'), 'uno dos');
+  finally
+    aConsole.Free;
+  end;
 end;
 
 procedure cSelfTest.CheckSummary;

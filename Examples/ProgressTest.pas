@@ -6,6 +6,10 @@ program ProgressTest;
 uses
   SysUtils, ucCHXTestGroup, ucCHXTWConsole, utCHXTestResults;
 
+const
+  ksStartInfo = 'Starting a loop long enough to show how the console ' +
+    'writer wraps persistent information while keeping the indentation.';
+
 type
 
   {$PUSH}
@@ -28,7 +32,7 @@ procedure cTestCases.ExampleProgressLoop;
 var
   i : Integer;
 begin
-  SendInfo(Format('Starting %d-step loop.', [Iterations]));
+  SendInfo(ksStartInfo);
 
   for i := 1 to Iterations do
     SendProgress(Format('Step %d of %d', [i, Iterations]),
@@ -39,7 +43,7 @@ begin
 end;
 
 function IsExpectedResult(const aResults : tCHXTestResults;
-  const aInfo : String; const aIterations : Integer) : Boolean;
+  const aInfo : String) : Boolean;
 {< Check the results and the persistent information this example produces. }
 begin
   Result := (aResults.ResultType = rtSuccess)
@@ -49,8 +53,7 @@ begin
     and (aResults.NError = 0)
     and (aResults.NSkip = 0)
     and (aResults.NAsserts = 1)
-    and (aInfo = Format('Starting %d-step loop.', [aIterations]) +
-      LineEnding + 'Loop completed.');
+    and (aInfo = ksStartInfo + LineEnding + 'Loop completed.');
 end;
 
 {
@@ -74,6 +77,8 @@ begin
   Console := cCHXTWConsole(MainTest.AddWriter(cCHXTWConsole));
   Console.ShowInfo := True;
   Console.ShowProgress := True;
+  // The loop is instantaneous: redraw on every step to show all of them.
+  Console.ProgressIntervalMS := 0;
 
   RunCode := MainTest.RunAllCases;
   Results := MainTest.TestResults;
@@ -81,7 +86,7 @@ begin
   MainTest.Free;
 
   if (RunCode = 0)
-    and IsExpectedResult(Results, Info, Iterations) then
+    and IsExpectedResult(Results, Info) then
     ExitCode := 0
   else
   begin

@@ -10,7 +10,7 @@ unit ucCHXTWConsole;
 interface
 
 uses
-  SysUtils, StrUtils, ucCHXTestWriter, utCHXTestResults;
+  Classes, SysUtils, StrUtils, ucCHXTestWriter, utCHXTestResults;
 
 const
   ksDefIndent = '  ┆ ';
@@ -87,6 +87,44 @@ type
     //< Length of the last progress line, used to erase it.
     FCaseStartLine : String;
     //< Case line kept to redraw it after progress output.
+    FLastProgressTick : QWord;
+    //< Tick of the last progress redraw, for `ProgressIntervalMS`.
+
+    function CharSize(const aText : String; const aPos : Integer) : Integer;
+    //< Byte length of the UTF-8 sequence that starts at `aPos`.
+    function CharWidth(const aText : String; const aPos : Integer) : Integer;
+    {< Display columns of the UTF-8 sequence that starts at `aPos`.
+
+      One column per code point, except combining marks and variation
+      selectors. Control characters count as zero and a tab as one.
+    }
+    function Columns(const aText : String) : Integer;
+    //< Display columns of `aText`.
+    function AvailableWidth(const aPrefix : String) : Integer;
+    {< Columns left after `aPrefix`; 0 disables wrapping.
+
+      `TextWidth <= 0` also disables wrapping. When the prefix is wider than
+      `TextWidth` the result is 0 instead of a useless one-column line.
+    }
+    procedure SplitSourceLines(const aText : String; const aLines : TStrings);
+    //< Split `aText` on CR, LF and CRLF, keeping empty lines.
+    procedure WrapLine(const aLine : String; const aFirstWidth,
+      aNextWidth : Integer; const aSegments : TStrings);
+    {< Split one source line into segments of at most the given widths.
+
+      `aFirstWidth` applies to the first segment and `aNextWidth` to the rest.
+      A width `<= 0` disables wrapping for that segment. Breaks prefer spaces;
+      a word wider than the available columns is split between code points.
+    }
+    function WrapText(const aText : String; const aFirstWidth,
+      aNextWidth : Integer; const aFirstPrefix,
+      aNextPrefix : String) : String;
+    {< Wrap `aText` and prefix every resulting line.
+
+      The first line gets `aFirstPrefix` and the rest `aNextPrefix`; existing
+      line breaks are preserved. Widths exclude the corresponding prefix.
+      An empty text returns an empty string.
+    }
 
     function ResultStr(const ResultType : tCHXTestResultType) : String;
     //< Symbol and text for a result, from the `*Str` properties.
@@ -109,7 +147,19 @@ type
 
   public
     TextWidth : Integer;
-    //< Width for wrap messages (currently not used by the writer).
+    {< Maximum output width in columns.
+
+      Messages, assertions, backtraces, information and summary items are
+      wrapped to this width. `<= 0` disables wrapping.
+    }
+
+    ProgressIntervalMS : Integer;
+    {< Minimum milliseconds between progress redraws.
+
+      `<= 0` redraws on every `SendProgress` call. The default of 100 ms keeps
+      fast loops from flickering. Progress is always redrawn at the start of a
+      case and erased at its end.
+    }
 
     ShowTime : Boolean;
     //< Show actual time where a test started.
@@ -197,6 +247,239 @@ implementation
   cCHXTWConsole
 }
 
+function cCHXTWConsole.CharSize(const aText : String;
+  const aPos : Integer) : Integer;
+var
+  aByte : Byte;
+  i : Integer;
+begin
+  if (aPos < 1) or (aPos > Length(aText)) then Exit(1);
+
+  aByte := Byte(aText[aPos]);
+  if aByte < $80 then
+    Result := 1
+  else if (aByte and $E0) = $C0 then
+    Result := 2
+  else if (aByte and $F0) = $E0 then
+    Result := 3
+  else if (aByte and $F8) = $F0 then
+    Result := 4
+  else
+    Result := 1;
+
+  if aPos + Result - 1 > Length(aText) then
+    Exit(1);
+
+  for i := 1 to Result - 1 do
+    if (Byte(aText[aPos + i]) and $C0) <> $80 then
+      Exit(1);
+end;
+
+function cCHXTWConsole.CharWidth(const aText : String;
+  const aPos : Integer) : Integer;
+var
+  aSize, i : Integer;
+  aCode : Cardinal;
+begin
+  if (aPos < 1) or (aPos > Length(aText)) then Exit(0);
+
+  aSize := CharSize(aText, aPos);
+  aCode := Byte(aText[aPos]);
+  if aSize > 1 then
+  begin
+    aCode := aCode and ((1 shl (7 - aSize)) - 1);
+    for i := 1 to aSize - 1 do
+      aCode := (aCode shl 6) or (Byte(aText[aPos + i]) and $3F);
+  end;
+
+  if (aSize = 1) and (aCode < 32) and (aCode <> 9) then
+    Exit(0);
+
+  if ((aCode >= $0300) and (aCode <= $036F)) or
+    ((aCode >= $1AB0) and (aCode <= $1AFF)) or
+    ((aCode >= $1DC0) and (aCode <= $1DFF)) or
+    ((aCode >= $20D0) and (aCode <= $20FF)) or
+    ((aCode >= $FE00) and (aCode <= $FE0F)) or
+    ((aCode >= $FE20) and (aCode <= $FE2F)) or
+    (aCode = $200B) or (aCode = $200D) or (aCode = $2060) then
+    Exit(0);
+
+  Result := 1;
+end;
+
+function cCHXTWConsole.Columns(const aText : String) : Integer;
+var
+  aPos, aSize : Integer;
+begin
+  Result := 0;
+  aPos := 1;
+  while aPos <= Length(aText) do
+  begin
+    Inc(Result, CharWidth(aText, aPos));
+    aSize := CharSize(aText, aPos);
+    Inc(aPos, aSize);
+  end;
+end;
+
+function cCHXTWConsole.AvailableWidth(const aPrefix : String) : Integer;
+begin
+  if TextWidth <= 0 then Exit(0);
+
+  Result := TextWidth - Columns(aPrefix);
+  if Result < 1 then
+    Result := 0;
+end;
+
+procedure cCHXTWConsole.SplitSourceLines(const aText : String;
+  const aLines : TStrings);
+var
+  i, aStart : Integer;
+begin
+  aStart := 1;
+  i := 1;
+  while i <= Length(aText) do
+  begin
+    if (aText[i] = #13) or (aText[i] = #10) then
+    begin
+      aLines.Add(Copy(aText, aStart, i - aStart));
+      if (aText[i] = #13) and (i < Length(aText))
+        and (aText[i + 1] = #10) then
+        Inc(i);
+      aStart := i + 1;
+    end;
+    Inc(i);
+  end;
+
+  aLines.Add(Copy(aText, aStart, Length(aText) - aStart + 1));
+end;
+
+procedure cCHXTWConsole.WrapLine(const aLine : String;
+  const aFirstWidth, aNextWidth : Integer; const aSegments : TStrings);
+var
+  aPos, aStart, aLastSpace, aCol, aAvail : Integer;
+  aSize, aWidth, j, k : Integer;
+  aChar : String;
+begin
+  if (aFirstWidth <= 0) and (aNextWidth <= 0) then
+  begin
+    aSegments.Add(aLine);
+    Exit;
+  end;
+
+  aPos := 1;
+  aStart := 1;
+  aLastSpace := 0;
+  aCol := 0;
+  aAvail := aFirstWidth;
+
+  while aPos <= Length(aLine) do
+  begin
+    aSize := CharSize(aLine, aPos);
+    aChar := Copy(aLine, aPos, aSize);
+    aWidth := CharWidth(aLine, aPos);
+
+    if (aChar = ' ') or (aChar = #9) then
+      aLastSpace := aPos;
+
+    if (aAvail > 0) and (aCol + aWidth > aAvail)
+      and (aPos > aStart) then
+    begin
+      if aLastSpace >= aStart then
+      begin
+        // Break at the last space and drop it from the output.
+        aSegments.Add(TrimRight(
+          Copy(aLine, aStart, aLastSpace - aStart)));
+        aStart := aLastSpace + 1;
+        while (aStart <= Length(aLine))
+          and ((aLine[aStart] = ' ') or (aLine[aStart] = #9)) do
+          Inc(aStart);
+
+        // Recalculate the column of the new line, including the current
+        // character unless it was the space used for the break.
+        aCol := 0;
+        j := aStart;
+        while j < aPos do
+        begin
+          k := CharSize(aLine, j);
+          Inc(aCol, CharWidth(aLine, j));
+          Inc(j, k);
+        end;
+        if aPos >= aStart then
+          Inc(aCol, aWidth);
+
+        aAvail := aNextWidth;
+        aLastSpace := 0;
+        Inc(aPos, aSize);
+        Continue;
+      end;
+
+      // No space to break at: split between code points.
+      aSegments.Add(Copy(aLine, aStart, aPos - aStart));
+      aStart := aPos;
+      aCol := aWidth;
+      aAvail := aNextWidth;
+      aLastSpace := 0;
+      Inc(aPos, aSize);
+      Continue;
+    end;
+
+    Inc(aCol, aWidth);
+    Inc(aPos, aSize);
+  end;
+
+  if aStart <= Length(aLine) then
+    aSegments.Add(Copy(aLine, aStart, Length(aLine) - aStart + 1))
+  else if aSegments.Count = 0 then
+    aSegments.Add('');
+end;
+
+function cCHXTWConsole.WrapText(const aText : String;
+  const aFirstWidth, aNextWidth : Integer;
+  const aFirstPrefix, aNextPrefix : String) : String;
+var
+  aSource, aSegments : TStringList;
+  i, j : Integer;
+  aPrefix : String;
+  aFirstLine, aFirstOutput : Boolean;
+begin
+  if aText = '' then Exit('');
+
+  aSource := TStringList.Create;
+  aSegments := TStringList.Create;
+  try
+    SplitSourceLines(aText, aSource);
+
+    Result := '';
+    aFirstLine := True;
+    aFirstOutput := True;
+    for i := 0 to aSource.Count - 1 do
+    begin
+      aSegments.Clear;
+      if aFirstLine then
+        WrapLine(aSource[i], aFirstWidth, aNextWidth, aSegments)
+      else
+        WrapLine(aSource[i], aNextWidth, aNextWidth, aSegments);
+
+      for j := 0 to aSegments.Count - 1 do
+      begin
+        if aFirstLine then
+          aPrefix := aFirstPrefix
+        else
+          aPrefix := aNextPrefix;
+
+        if not aFirstOutput then
+          Result := Result + LineEnding;
+        Result := Result + aPrefix + aSegments[j];
+        aFirstLine := False;
+        aFirstOutput := False;
+      end;
+    end;
+  finally
+    aSegments.Free;
+    aSource.Free;
+  end;
+end;
+
 function cCHXTWConsole.ResultStr(const ResultType : tCHXTestResultType) : String;
 begin
   case ResultType of
@@ -213,7 +496,8 @@ end;
 function cCHXTWConsole.FormatStr(const aString : String;
   const TestResults : tCHXTestResults) : String;
 var
-  LineIndent, TimeStr : String;
+  LineIndent, TimeStr, MsgIndent : String;
+  MsgWidth : Integer;
 begin
   if ShowTime then
     TimeStr := TimeToStr(Time)
@@ -221,6 +505,8 @@ begin
     TimeStr := '';
 
   LineIndent := DupeString(IndentStr, TestResults.TreeDepth);
+  MsgIndent := LineIndent + IndentStr + IndentStr;
+  MsgWidth := AvailableWidth(MsgIndent);
 
   Result := Format(aString,
     [
@@ -238,9 +524,12 @@ begin
       TestResults.NError,                // `%11:d` = Other error test cases
       TestResults.TimeElapsed,           // `%12:d` = Time elapsed
       ResultStr(TestResults.ResultType), // `%13:s` = Result of Test / Case
-      TestResults.FailedAssert,          // `%14:s` = Failed assertion
-      TestResults.Message,               // `%15:s` = Fail / Error message
-      TestResults.BackTrace,             // `%16:s` = Fail / Error BackTrace
+      WrapText(TestResults.FailedAssert, // `%14:s` = Failed assertion
+        MsgWidth, MsgWidth, '', MsgIndent),
+      WrapText(TestResults.Message,      // `%15:s` = Fail / Error message
+        MsgWidth, MsgWidth, '', MsgIndent),
+      WrapText(TestResults.BackTrace,    // `%16:s` = Fail / Error BackTrace
+        MsgWidth, MsgWidth, '', MsgIndent),
       TimeStr                           // `%17:s` = Current time
     ]);
 end;
@@ -258,24 +547,29 @@ end;
 procedure cCHXTWConsole.WriteInfo(const TestResults : tCHXTestResults);
 var
   LineIndent, aInfo : String;
+  aWidth : Integer;
 begin
   if TestResults.Info = '' then Exit;
 
   LineIndent := DupeString(IndentStr, TestResults.TreeDepth + 2);
-  aInfo := StringReplace(TestResults.Info, LineEnding,
-    LineEnding + LineIndent, [rfReplaceAll]);
-  Write(LineEnding + LineIndent + aInfo);
+  aWidth := AvailableWidth(LineIndent);
+  aInfo := WrapText(TestResults.Info, aWidth, aWidth,
+    LineIndent, LineIndent);
+  Write(LineEnding + aInfo);
 end;
 
 procedure cCHXTWConsole.WriteSummaryItem(const Caption, Text : String);
 var
-  aText : String;
+  FirstPrefix, NextPrefix, aText : String;
+  aWidth : Integer;
 begin
   if Text = '' then Exit;
 
-  aText := StringReplace(Text, LineEnding,
-    LineEnding + IndentStr + IndentStr, [rfReplaceAll]);
-  WriteLn(IndentStr, IndentStr, Caption, ': ', aText);
+  FirstPrefix := IndentStr + IndentStr + Caption + ': ';
+  NextPrefix := DupeString(' ', Columns(FirstPrefix));
+  aWidth := AvailableWidth(FirstPrefix);
+  aText := WrapText(Text, aWidth, aWidth, FirstPrefix, NextPrefix);
+  WriteLn(aText);
 end;
 
 constructor cCHXTWConsole.Create;
@@ -299,12 +593,14 @@ begin
   ErrorStr := ksDefError;
 
   TextWidth := 80;
+  ProgressIntervalMS := 100;
   ShowTime := True;
   ShowInfo := False;
   ShowProgress := False;
   FProgressShown := False;
   FProgressLen := 0;
   FCaseStartLine := '';
+  FLastProgressTick := 0;
 end;
 
 destructor cCHXTWConsole.Destroy;
@@ -338,6 +634,7 @@ begin
 
   FProgressShown := False;
   FProgressLen := 0;
+  FLastProgressTick := 0;
 
   if aLine <> '' then
     Write(aLine);
@@ -352,6 +649,7 @@ begin
       Write(FCaseStartLine);
     FProgressShown := False;
     FProgressLen := 0;
+    FLastProgressTick := 0;
   end;
 
   WriteStr(CaseEndFmt, TestResults);
@@ -369,8 +667,18 @@ procedure cCHXTWConsole.OnCaseProgress(const TestResults : tCHXTestResults;
   const Text : String; const Percent : Integer);
 var
   aLine, LineIndent : String;
+  aTick : QWord;
 begin
   if not ShowProgress then Exit;
+
+  if ProgressIntervalMS > 0 then
+  begin
+    aTick := GetTickCount64;
+    if FProgressShown
+      and (aTick - FLastProgressTick < QWord(ProgressIntervalMS)) then
+      Exit;
+    FLastProgressTick := aTick;
+  end;
 
   LineIndent := DupeString(IndentStr, TestResults.TreeDepth + 2);
   if Percent >= 0 then

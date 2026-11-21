@@ -1,5 +1,38 @@
 # ChangeLog 2026
 
+## 2026-11-21 20:36
+
+Wrap console text and throttle progress redraws.
+
+### `ucCHXTWConsole.pas`
+- Use `TextWidth` to wrap failed assertions, messages, backtraces, case
+  information and summary items while preserving the indentation.
+- Add a minimal UTF-8 decoder so widths count code points and lines never
+  split inside a multibyte sequence.
+- Break at spaces when possible; split long words between code points.
+- Keep summary continuations aligned under the caption text.
+- Add `ProgressIntervalMS` (default 100 ms) to throttle progress redraws;
+  `<= 0` redraws on every call.
+
+### `Examples/SelfTest.pas`
+- Add `CheckConsoleWrap`: defaults, UTF-8 columns, prefixes, existing line
+  breaks, repeated spaces, long words and disabled wrapping.
+- Self-test now runs 16 cases and 233 assertions.
+
+### `Examples/ProgressTest.pas`
+- Show a long `Info` text that wraps, and set `ProgressIntervalMS := 0` so the
+  instantaneous loop still displays every step.
+
+### `Docs/ucCHXTWConsole.md`
+- Document `TextWidth`, `ProgressIntervalMS`, the wrapping rules and the
+  progress throttle.
+
+### `Docs/Examples.md`
+- Update `ProgressTest` and `SelfTest` descriptions and counts.
+
+### `README.md`
+- Document wrapping and progress throttling, and remove both pending ideas.
+
 ## 2026-11-18 20:22
 
 Document the library and its units in their current state.

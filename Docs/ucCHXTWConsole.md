@@ -128,7 +128,8 @@ Console.SkipStr := '[SKIP]';
 | Property | Default | Meaning |
 | --- | --- | --- |
 | `IndentStr` | `  ┆ ` | Padding added for each nesting level. |
-| `TextWidth` | `80` | Reserved for message wrapping; not used yet. |
+| `TextWidth` | `80` | Maximum columns per line; `<= 0` disables wrapping. |
+| `ProgressIntervalMS` | `100` | Minimum milliseconds between progress redraws; `<= 0` draws every call. |
 | `ShowTime` | `True` | Print the current time on group and case lines. |
 | `ShowInfo` | `False` | Print the persistent `Info` at case end. |
 | `ShowProgress` | `False` | Render `SendProgress` with carriage returns. |
@@ -136,6 +137,30 @@ Console.SkipStr := '[SKIP]';
 `ShowInfo` also affects the final summary: `WriteSummary` prints the `Info`
 field of each collected failure or error regardless of `ShowInfo`. The flag
 only controls the per-case information line.
+
+## Wrapping
+
+Free text is wrapped to `TextWidth` columns:
+
+- the failed assertion, message and backtrace of a failed or errored case,
+- the persistent `Info` when `ShowInfo` is enabled,
+- the `Assertion`, `Message`, `Info` and `Backtrace` items of the summary.
+
+Structural lines (group and case start/end, totals) and the transient progress
+line are not wrapped. Continuation lines keep the indentation of the first
+line; summary items use a hanging indent that aligns under the text. Existing
+line breaks are preserved.
+
+The width is measured in columns, counting UTF-8 code points. Combining marks
+and variation selectors count as zero, but wide CJK characters and emoji are
+approximated as one column. Breaks prefer spaces; a word wider than the
+available columns is split between code points, never inside a UTF-8 sequence.
+`TextWidth <= 0` disables wrapping.
+
+```pascal
+Console.TextWidth := 100;   // wider terminal
+Console.TextWidth := 0;     // never wrap
+```
 
 ## Case output
 
@@ -149,7 +174,10 @@ For every case the writer:
 4. prints the persistent `Info` when `ShowInfo` is enabled.
 
 Progress is printed with a leading carriage return and blanked with spaces
-before the next line, so it never accumulates. See `Examples/ProgressTest.pas`.
+before the next line, so it never accumulates. `ProgressIntervalMS` throttles
+redraws: with the default of 100 ms, fast loops do not flicker; set it to `0`
+to redraw on every `SendProgress` call. The first update of a case is always
+drawn and the line is erased at case end. See `Examples/ProgressTest.pas`.
 
 ## Summary
 

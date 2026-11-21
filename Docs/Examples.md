@@ -86,13 +86,16 @@ optional first argument is the number of loop iterations (default `10`; values
 below `1` fall back to `10`). The program checks the persistent `Info` text and
 the counters; it exits with `0` on success and `1` otherwise.
 
+The `Info` text is long enough to show the word wrap, and
+`ProgressIntervalMS := 0` makes the instantaneous loop redraw every step.
+
 ### `SelfTest`
 
 Checks the runner itself: result counts, skips, exceptions, soft failures,
-failure collection, summary hooks, `RunCase` and the JSON writer. No JSON
-argument.
+failure collection, summary hooks, `RunCase`, the JSON writer and the console
+wrapping helpers. No JSON argument.
 
-Current state: `15` cases, `218` assertions, all successful. Exits with `0`
+Current state: `16` cases, `233` assertions, all successful. Exits with `0`
 when every expectation matches and `1` otherwise.
 
 ### `JSONTest`

@@ -170,6 +170,14 @@ Console rendering is opt-in:
 - `ShowInfo := True` prints the persistent information at case end.
 - `ShowProgress := True` renders progress with carriage returns and restores
   the case line when the case finishes.
+- `ProgressIntervalMS` (default 100) is the minimum time between progress
+  redraws; `0` redraws on every call. The first update of a case is always
+  drawn.
+
+Messages, information and summary items are wrapped to `TextWidth` columns
+(default 80) while keeping the indentation. Set `TextWidth := 0` to disable
+wrapping. The transient progress line and the structural lines are not
+wrapped.
 
 ## Writers and the final summary
 
@@ -270,6 +278,7 @@ error instead of raising it.
 - Exit codes suitable for batch use.
 - Collected failure/error summary with case information.
 - JSON writer for automated checks.
+- Word wrap that preserves indentation and throttled console progress.
 
 ## Pending ideas
 
@@ -282,6 +291,4 @@ error instead of raising it.
   - Classes: inheritance, class matching and `nil`.
 - Auto-register writers.
 - Select cases and groups with regular expressions.
-- Word wrap that preserves indentation in the console writer.
-- Configurable progress update interval.
 - Additional writers: XML, HTML and Markdown.
