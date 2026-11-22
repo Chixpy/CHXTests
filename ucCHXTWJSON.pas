@@ -16,7 +16,7 @@ unit ucCHXTWJSON;
 interface
 
 uses
-  Classes, SysUtils, Generics.Collections,
+  Classes, SysUtils, fgl,
   ucCHXTestWriter, utCHXTestResults;
 
 type
@@ -27,9 +27,9 @@ type
   tCHXJSONCase = class;
   tCHXJSONGroup = class;
 
-  tCHXJSONCaseList = specialize TObjectList<tCHXJSONCase>;
-  tCHXJSONGroupList = specialize TObjectList<tCHXJSONGroup>;
-  tCHXJSONGroupStack = specialize TList<tCHXJSONGroup>;
+  tCHXJSONCaseList = specialize TFPGObjectList<tCHXJSONCase>;
+  tCHXJSONGroupList = specialize TFPGObjectList<tCHXJSONGroup>;
+  tCHXJSONGroupStack = specialize TFPGList<tCHXJSONGroup>;
 
   tCHXJSONCase = class
   {< Case data kept until the document is serialized. }

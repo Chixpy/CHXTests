@@ -30,7 +30,7 @@ unit ucCHXTestGroup;
 interface
 
 uses
-  Classes, SysUtils, Generics.Collections,
+  Classes, SysUtils, fgl,
   utCHXTestResults, ucCHXTestWriter;
 
 resourcestring
@@ -80,11 +80,17 @@ type
 
     TestResults : tCHXTestResults;
     //< Result of the last run of the case.
+
+    class operator =(const aLeft, aRight : tTestCase): Boolean;
+    //< Compare case identity: name, enabled flag and bound method.
+
+    class operator <>(const aLeft, aRight : tTestCase): Boolean;
+    //< Negation of `=`.
   end;
   pTestCase = ^tTestCase;
   //< Pointer to a case, used while the case runs.
 
-  cTestCaseGenList = specialize tList<tTestCase>;
+  cTestCaseGenList = specialize TFPGList<tTestCase>;
   cTestCaseList = class(cTestCaseGenList);
   //< List of test cases of one group.
 
@@ -647,7 +653,7 @@ type
   end;
   {$POP}
 
-  cCHXTestGroupGenList = specialize TObjectList<cCHXTestGroup>;
+  cCHXTestGroupGenList = specialize TFPGObjectList<cCHXTestGroup>;
   //< Owning list of test groups.
 
   cCHXTestGroupList = class(cCHXTestGroupGenList);
@@ -832,6 +838,22 @@ begin
 end;
 
 {
+  tTestCase
+}
+class operator tTestCase.=(const aLeft, aRight : tTestCase): Boolean;
+begin
+  Result := SameText(aLeft.CaseName, aRight.CaseName)
+    and (aLeft.Enabled = aRight.Enabled)
+    and (TMethod(aLeft.Method).Code = TMethod(aRight.Method).Code)
+    and (TMethod(aLeft.Method).Data = TMethod(aRight.Method).Data);
+end;
+
+class operator tTestCase.<>(const aLeft, aRight : tTestCase): Boolean;
+begin
+  Result := not (aLeft = aRight);
+end;
+
+{
   cCHXTestGroup
 }
 
@@ -847,16 +869,16 @@ begin
   // Hack: Using private methods of another instance.
   Self.FTestName := aTest.FTestName;
   Self.FTreeDepth := aTest.FTreeDepth;
-  Self.OwnedChilds.AddRange(aTest.OwnedChilds);
-  Self.OwnedWriters.AddRange(aTest.OwnedWriters);
-  Self.TestCases.AddRange(aTest.TestCases);
-  Self.TestChilds.AddRange(aTest.TestChilds);
-  Self.TestWriters.AddRange(aTest.TestWriters);
+  Self.OwnedChilds.AddList(aTest.OwnedChilds);
+  Self.OwnedWriters.AddList(aTest.OwnedWriters);
+  Self.TestCases.AddList(aTest.TestCases);
+  Self.TestChilds.AddList(aTest.TestChilds);
+  Self.TestWriters.AddList(aTest.TestWriters);
   Self.Enabled := aTest.Enabled;
 
   // Removing aTest ownership
-  aTest.OwnedChilds.OwnsObjects := False;
-  aTest.OwnedWriters.OwnsObjects := False;
+  aTest.OwnedChilds.FreeObjects := False;
+  aTest.OwnedWriters.FreeObjects := False;
 end;
 
 procedure cCHXTestGroup.SetTreeDepth(const aTreeDepth : Cardinal);
@@ -1599,7 +1621,7 @@ begin
           TestChilds.Insert(aPos, aTest);
 
           // Freeing aTestChild if owned
-          if OwnedChilds.Contains(aTestChild) then
+          if OwnedChilds.IndexOf(aTestChild) >= 0 then
           begin
             OwnedChilds.Remove(aTestChild);
             aTestChild.Free;
@@ -1671,7 +1693,7 @@ procedure cCHXTestGroup.AddWriters(const WriterList : cCHXTestWriterList);
 var
   aWriter: cCHXTestWriter;
 begin
-  // TestWriters.AddRange(WriterList);
+  // TestWriters.AddList(WriterList);
   // Adding one by one, so we we will check if already added.
   for aWriter in WriterList do
     AddWriter(aWriter);

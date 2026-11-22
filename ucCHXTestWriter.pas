@@ -22,7 +22,7 @@ unit ucCHXTestWriter;
 interface
 
 uses
-  Classes, Generics.Collections, utCHXTestResults;
+  Classes, fgl, utCHXTestResults;
 
 type
 
@@ -48,9 +48,15 @@ type
 
     Info : String;
     //< Persistent information sent by the case before it ended.
+
+    class operator =(const aLeft, aRight : tCHXTestFailure): Boolean;
+    //< Compare every field; needed by the generic list.
+
+    class operator <>(const aLeft, aRight : tCHXTestFailure): Boolean;
+    //< Negation of `=`.
   end;
 
-  tCHXTestFailureList = specialize TList<tCHXTestFailure>;
+  tCHXTestFailureList = specialize TFPGList<tCHXTestFailure>;
   //< List of collected failures, owned by the writer.
 
 { cCHXTestWriter }
@@ -167,7 +173,7 @@ type
   tCHXTestWriterClass = class of cCHXTestWriter;
   //< Writer class reference used by `cCHXTestGroup.AddWriter`.
 
-  cCHXTestWriterGenList  = specialize tObjectList<cCHXTestWriter>;
+  cCHXTestWriterGenList  = specialize TFPGObjectList<cCHXTestWriter>;
   //< Owning list of writers; used for the writers created by the engine.
 
   cCHXTestWriterList  = class(cCHXTestWriterGenList)
@@ -175,6 +181,22 @@ type
   //< List of writers attached to a group.
 
 implementation
+
+class operator tCHXTestFailure.=(const aLeft, aRight : tCHXTestFailure): Boolean;
+begin
+  Result := (aLeft.TestPath = aRight.TestPath)
+    and (aLeft.CaseName = aRight.CaseName)
+    and (aLeft.ResultType = aRight.ResultType)
+    and (aLeft.FailedAssert = aRight.FailedAssert)
+    and (aLeft.Message = aRight.Message)
+    and (aLeft.BackTrace = aRight.BackTrace)
+    and (aLeft.Info = aRight.Info);
+end;
+
+class operator tCHXTestFailure.<>(const aLeft, aRight : tCHXTestFailure): Boolean;
+begin
+  Result := not (aLeft = aRight);
+end;
 
 constructor cCHXTestWriter.Create;
 begin

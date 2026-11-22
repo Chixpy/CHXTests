@@ -1,5 +1,29 @@
 # ChangeLog 2026
 
+## 2026-11-22 20:52
+
+Replace Generics.Collections with fgl
+
+### `ucCHXTestGroup.pas`
+- Use `fgl`: `TFPGList` for test cases and `TFPGObjectList` for child groups
+  and writers.
+- Replace `AddRange` with `AddList`, `Contains` with `IndexOf` and
+  `OwnsObjects` with `FreeObjects`.
+- Add `=` and `<>` operators to `tTestCase` so the generic list can compare
+  records; equality uses name, enabled flag and bound method.
+
+### `ucCHXTestWriter.pas`
+- Use `TFPGList` for `Failures` and `TFPGObjectList` for the writer list.
+- Add `=` and `<>` operators to `tCHXTestFailure` for the generic list.
+
+### `ucCHXTWJSON.pas`
+- Use `fgl` for the case list, group list and group stack.
+
+### Verification
+- All 11 examples rebuild and exit 0 with `0 unfreed memory blocks`.
+- `SelfTest` reports 16 cases and 233 assertions; `JSONTest` validates the
+  document.
+
 ## 2026-11-22 20:19
 
 Miscellaneous changes and documentation updates
