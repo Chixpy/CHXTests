@@ -1,5 +1,16 @@
 # ChangeLog 2026
 
+## 2026-11-22 16:11
+
+Little custom fixes.
+
+- `cCHXTWConsole`: Setting 250ms as default progress update interval.
+- `Examples/ProgressTest.pas`: Using default progress update interval instead
+  of force drawing al iterations.
+- `cCHXTestGroup`, `cCHXTestWriter` and descendants: Renaming some methods to
+  be more clear.
+- `cCHXTestWrites`: `OnCaseProgress` set default `Percentage` parameter to -1.
+
 ## 2026-11-21 20:36
 
 Wrap console text and throttle progress redraws.

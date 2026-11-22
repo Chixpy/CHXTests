@@ -1,7 +1,7 @@
 unit ucCHXTWConsole;
 {< Simple test writer for console output with raw text.
 
-  (c) 2026 Chixpy https://github.com/Chixpy
+  © 2026 Chixpy https://github.com/Chixpy
 
 }
 {$mode ObjFPC}{$H+}{$inline OFF}{$OPTIMIZATION OFF}
@@ -13,16 +13,17 @@ uses
   Classes, SysUtils, StrUtils, ucCHXTestWriter, utCHXTestResults;
 
 const
+  kDefProgInterval = 250; // Milliseconds between progress update.
   ksDefIndent = '  ┆ ';
   {< Default string used as padding. }
 
   ksDefBeforeStartFmt = '';
-  ksDefTestStartFmt = '%0:s[%17:s] %2:s %13:s (Cases = %6:d Groups = %7:d)';
+  ksDefGroupStartFmt = '%0:s[%17:s] %2:s %13:s (Cases = %6:d Groups = %7:d)';
   ksDefCaseStartFmt = '%0:s%1:s[%17:s] %2:s ';
   ksDefCaseEndFmt =   '%13:s [T=%12:d] (TA=%4:d)';
   ksDefFailMsgFmt =   '%0:s%1:s%1:s%14:s%0:s%1:s%1:s%15:s';
   ksDefBckTrcMsgFmt = '%0:s%1:s%1:s%16:s';
-  ksDefTestEndFmt =   '%0:s[T=%12:d] %2:s %13:s (TA=%4:d TC=%5:d ' +
+  ksDefGroupEndFmt =   '%0:s[T=%12:d] %2:s %13:s (TA=%4:d TC=%5:d ' +
     '/ Sk=%8:d Sc=%9:d F=%10:d E=%11:d)';
   ksDefAfterEndFmt = '';
   {<< Default Format strings for output. They can be changed in cCHXTWConsole
@@ -63,7 +64,7 @@ type
 }
 
   cCHXTWConsole = class(cCHXTestWriter)
-  {< Writer that renders the run as indented, coloured-by-symbol text.
+  {< Writer that renders the run to human readable console output.
 
     Every line is produced from one of the `*Fmt` properties with `Format`, so
     the layout can be changed without touching the class. The default format
@@ -156,9 +157,9 @@ type
     ProgressIntervalMS : Integer;
     {< Minimum milliseconds between progress redraws.
 
-      `<= 0` redraws on every `SendProgress` call. The default of 100 ms keeps
-      fast loops from flickering. Progress is always redrawn at the start of a
-      case and erased at its end.
+      `<= 0` redraws on every `SendProgress` call. Usefull to keep fast loops
+      from flickering. Progress is always redrawn at the start of a case and
+      erased at its end.
     }
 
     ShowTime : Boolean;
@@ -176,10 +177,10 @@ type
     BeforeStartFmt : String;
     //< Format printed once before the run starts.
     AfterEndFmt : String;
-    //< Format printed once after the run ends (empty by default).
-    TestStartFmt : String;
+    //< Format printed once after the run ends.
+    GroupStartFmt : String;
     //< Format of a group start line.
-    TestEndFmt : String;
+    GroupEndFmt : String;
     //< Format of a group end line.
     CaseStartFmt : String;
     //< Format of a case start line.
@@ -210,7 +211,7 @@ type
 
     procedure OnBeforeStart; override;
     //< Print `BeforeStartFmt` with an empty result.
-    procedure OnTestStart(const TestResults : tCHXTestResults); override;
+    procedure OnGroupStart(const TestResults : tCHXTestResults); override;
     //< Print the group start line.
     procedure OnCaseStart(const TestResults : tCHXTestResults); override;
     {< Print the case start line and reset the progress state.
@@ -230,7 +231,7 @@ type
       `Percent` is shown as `Text (N%)` when it is 0..100, and as plain `Text`
       when it is -1.
     }
-    procedure OnTestEnd(const TestResults : tCHXTestResults); override;
+    procedure OnGroupEnd(const TestResults : tCHXTestResults); override;
     //< Print the group end line.
     procedure OnAfterEnd(const TestResults : tCHXTestResults); override;
     //< Print the totals block; the summary follows it.
@@ -579,8 +580,8 @@ begin
   IndentStr := ksDefIndent;
   BeforeStartFmt := ksDefBeforeStartFmt;
   AfterEndFmt := ksDefAfterEndFmt;
-  TestStartFmt := ksDefTestStartFmt;
-  TestEndFmt := ksDefTestEndFmt;
+  GroupStartFmt := ksDefGroupStartFmt;
+  GroupEndFmt := ksDefGroupEndFmt;
   CaseStartFmt := ksDefCaseStartFmt;
   CaseEndFmt := ksDefCaseEndFmt;
   CaseFailMsgFmt := ksDefFailMsgFmt;
@@ -593,7 +594,7 @@ begin
   ErrorStr := ksDefError;
 
   TextWidth := 80;
-  ProgressIntervalMS := 100;
+  ProgressIntervalMS := kDefProgInterval;
   ShowTime := True;
   ShowInfo := False;
   ShowProgress := False;
@@ -618,9 +619,9 @@ begin
   WriteStr(BeforeStartFmt, TREmpty);
 end;
 
-procedure cCHXTWConsole.OnTestStart(const TestResults : tCHXTestResults);
+procedure cCHXTWConsole.OnGroupStart(const TestResults : tCHXTestResults);
 begin
-  WriteStr(TestStartFmt, TestResults);
+  WriteStr(GroupStartFmt, TestResults);
 end;
 
 procedure cCHXTWConsole.OnCaseStart(const TestResults : tCHXTestResults);
@@ -671,11 +672,11 @@ var
 begin
   if not ShowProgress then Exit;
 
-  if ProgressIntervalMS > 0 then
+  if (ProgressIntervalMS > 0) then
   begin
     aTick := GetTickCount64;
-    if FProgressShown
-      and (aTick - FLastProgressTick < QWord(ProgressIntervalMS)) then
+    if (FProgressShown)
+    and (aTick - FLastProgressTick < QWord(ProgressIntervalMS)) then
       Exit;
     FLastProgressTick := aTick;
   end;
@@ -691,9 +692,9 @@ begin
   FProgressShown := True;
 end;
 
-procedure cCHXTWConsole.OnTestEnd(const TestResults : tCHXTestResults);
+procedure cCHXTWConsole.OnGroupEnd(const TestResults : tCHXTestResults);
 begin
-  WriteStr(TestEndFmt, TestResults);
+  WriteStr(GroupEndFmt, TestResults);
 end;
 
 procedure cCHXTWConsole.OnAfterEnd(const TestResults : tCHXTestResults);

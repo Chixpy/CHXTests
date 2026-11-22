@@ -21,7 +21,7 @@ unit ucCHXTestGroup;
   @seealso(ucCHXTestWriter)
   @seealso(utCHXTestResults)
 
-  (c) 2026 Chixpy https://github.com/Chixpy
+  © 2026 Chixpy https://github.com/Chixpy
 }
 {$mode ObjFPC}{$H+}{$inline OFF}{$OPTIMIZATION OFF}
 {$MODESWITCH AdvancedRecords}
@@ -109,19 +109,19 @@ type
   //< Test group class reference, used by `RegisterCHXTestGroup`.
 
   {$PUSH}
-  {$TYPEINFO ON} // or {.$M+}
+  {$TYPEINFO ON} // or $M+, not actually needed by descendants.
   cCHXTestGroup = class(TPersistent)
   {< Base class for test groups.
 
     A group owns test cases, child groups and writers. Descendants add their
     cases as **published, parameterless** methods; they are discovered at
     runtime from the VMT by the constructor, so public and private methods are
-    ignored and `{$M+}` in the class declaration is not needed.
+    ignored.
 
     The engine calls `RunAllCases` recursively. Groups with `Enabled = False`
     and groups without cases or children are reported as skipped.
 
-    Override `DoBeforeStart`, `DoAfterEnd`, `DoTestStart`, `DoTestEnd`,
+    Override `DoBeforeStart`, `DoAfterEnd`, `DoGroupStart`, `DoGroupEnd`,
     `DoCaseStart` or `DoCaseEnd` to run code around the events of this group.
     Writers (`On*` callbacks) are the decoupled alternative.
 
@@ -165,9 +165,9 @@ type
       Only the root group receives it, so the final group count includes the
       root itself.
     }
-    procedure NotifyTestStart;
+    procedure NotifyGroupStart;
     //< Forward the group start event to every attached writer.
-    procedure NotifyTestEnd;
+    procedure NotifyGroupEnd;
     //< Forward the group end event to every attached writer.
     procedure NotifyCaseStart(const aCaseResult : tCHXTestResults);
     //< Forward the case start event to every attached writer.
@@ -237,9 +237,9 @@ type
     //< Called on the root group before the run starts.
     procedure DoAfterEnd; virtual;
     //< Called on the root group after the run ends.
-    procedure DoTestStart; virtual;
+    procedure DoGroupStart; virtual;
     //< Called when this group starts.
-    procedure DoTestEnd; virtual;
+    procedure DoGroupEnd; virtual;
     //< Called when this group ends.
     procedure DoCaseStart(const aCaseResult : tCHXTestResults); virtual;
     //< Called before a case of this group runs.
@@ -878,20 +878,20 @@ begin
     aWriter.ProcessAfterEnd(TestResults);
 end;
 
-procedure cCHXTestGroup.NotifyTestStart;
+procedure cCHXTestGroup.NotifyGroupStart;
 var
   aWriter: cCHXTestWriter;
 begin
   for aWriter in TestWriters do
-    aWriter.ProcessTestStart(TestResults);
+    aWriter.ProcessGroupStart(TestResults);
 end;
 
-procedure cCHXTestGroup.NotifyTestEnd;
+procedure cCHXTestGroup.NotifyGroupEnd;
 var
   aWriter: cCHXTestWriter;
 begin
   for aWriter in TestWriters do
-    aWriter.ProcessTestEnd(TestResults);
+    aWriter.ProcessGroupEnd(TestResults);
 end;
 
 procedure cCHXTestGroup.NotifyCaseStart(const aCaseResult : tCHXTestResults);
@@ -1013,12 +1013,12 @@ begin
   // To be overrided
 end;
 
-procedure cCHXTestGroup.DoTestStart;
+procedure cCHXTestGroup.DoGroupStart;
 begin
   // To be overrided
 end;
 
-procedure cCHXTestGroup.DoTestEnd;
+procedure cCHXTestGroup.DoGroupEnd;
 begin
   // To be overrided
 end;
@@ -1649,6 +1649,7 @@ end;
 procedure cCHXTestGroup.AddWriter(const Writer : cCHXTestWriter);
 var
   aWriter: cCHXTestWriter;
+  aTest : cCHXTestGroup;
 begin
   // Checking already added.
   for aWriter in TestWriters do
@@ -1656,6 +1657,10 @@ begin
       Exit;
 
   TestWriters.Add(Writer);
+
+  // Adding to childs
+  for aTest in TestChilds do
+    aTest.AddWriter(Writer);
 end;
 
 procedure cCHXTestGroup.AddWriters(const WriterList : cCHXTestWriterList);
@@ -1816,8 +1821,8 @@ begin
 
   TestResults.ResultType := rtStart;
   TestResults.TimeElapsed := GetTickCount64;
-  DoTestStart;
-  NotifyTestStart;
+  DoGroupStart;
+  NotifyGroupStart;
 
   try
     if not Enabled then
@@ -1851,8 +1856,8 @@ begin
     end;
   finally
     TestResults.TimeElapsed := GetTickCount64 - TestResults.TimeElapsed;
-    DoTestEnd;
-    NotifyTestEnd;
+    DoGroupEnd;
+    NotifyGroupEnd;
 
     if IsRootTest then
     begin

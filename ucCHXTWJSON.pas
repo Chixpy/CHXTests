@@ -4,7 +4,7 @@ unit ucCHXTWJSON;
   (c) 2026 Chixpy https://github.com/Chixpy
 
   The document is built in memory and saved when the observed root group
-  ends (`OnTestEnd`). This also covers writers attached only to a child,
+  ends (`OnGroupEnd`). This also covers writers attached only to a child,
   which never receive `OnAfterEnd`. The writer never writes to the console
   and ignores progress notifications. `ShowSummary` has no effect.
 
@@ -165,13 +165,13 @@ type
     procedure OnBeforeStart; override;
     //< Discard any previous document before the run starts.
 
-    procedure OnTestStart(const TestResult : tCHXTestResults); override;
+    procedure OnGroupStart(const TestResult : tCHXTestResults); override;
     {< Push a new group node.
 
       A writer attached only to a child may not receive `OnBeforeStart`, so the
       writer also clears a finished document here.
     }
-    procedure OnTestEnd(const TestResult : tCHXTestResults); override;
+    procedure OnGroupEnd(const TestResult : tCHXTestResults); override;
     {< Pop the group node, update its counters and, when it is the observed
       root, serialize the document and save it if `FileName` is not empty.
 
@@ -456,7 +456,7 @@ begin
   ClearData;
 end;
 
-procedure cCHXTWJSON.OnTestStart(const TestResult : tCHXTestResults);
+procedure cCHXTWJSON.OnGroupStart(const TestResult : tCHXTestResults);
 var
   aGroup : tCHXJSONGroup;
 begin
@@ -472,7 +472,7 @@ begin
   FStack.Add(aGroup);
 end;
 
-procedure cCHXTWJSON.OnTestEnd(const TestResult : tCHXTestResults);
+procedure cCHXTWJSON.OnGroupEnd(const TestResult : tCHXTestResults);
 var
   aGroup : tCHXJSONGroup;
 begin

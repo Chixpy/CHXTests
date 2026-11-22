@@ -83,8 +83,8 @@ type
     function CurrentPath : String;
     {< Path of the group currently being processed.
 
-      The engine pushes a group name in `ProcessTestStart` before calling
-      `OnTestStart`, so during `OnTestStart` and `OnCaseEnd` this is the
+      The engine pushes a group name in `ProcessGroupStart` before calling
+      `OnGroupStart`, so during `OnGroupStart` and `OnCaseEnd` this is the
       containing group path. It is empty outside a run.
     }
 
@@ -99,8 +99,8 @@ type
     {< Free the collected failures and the path stack. }
 
     procedure ProcessBeforeStart;
-    procedure ProcessTestStart(const TestResult : tCHXTestResults);
-    procedure ProcessTestEnd(const TestResult : tCHXTestResults);
+    procedure ProcessGroupStart(const TestResult : tCHXTestResults);
+    procedure ProcessGroupEnd(const TestResult : tCHXTestResults);
     procedure ProcessCaseStart(const TestResult : tCHXTestResults);
     procedure ProcessCaseEnd(const TestResult : tCHXTestResults);
     procedure ProcessAfterEnd(const TestResult : tCHXTestResults);
@@ -124,10 +124,10 @@ type
     procedure OnBeforeStart; virtual;
     {< Called once before the observed root group starts. }
 
-    procedure OnTestStart(const TestResult : tCHXTestResults); virtual;
+    procedure OnGroupStart(const TestResult : tCHXTestResults); virtual;
     {< Called when a group starts. `TestResult` is the group result so far. }
 
-    procedure OnTestEnd(const TestResult : tCHXTestResults); virtual;
+    procedure OnGroupEnd(const TestResult : tCHXTestResults); virtual;
     {< Called when a group ends, with its aggregated results. }
 
     procedure OnCaseStart(const TestResult : tCHXTestResults); virtual;
@@ -149,7 +149,7 @@ type
       `OnCaseEnd`.
     }
     procedure OnCaseProgress(const TestResult : tCHXTestResults;
-      const Text : String; const Percent : Integer); virtual;
+      const Text : String; const Percent : Integer = -1); virtual;
     {< Called when a case sends transient progress.
 
       `Percent` is a value from 0 to 100, or -1 when it is not available.
@@ -230,7 +230,7 @@ begin
   OnBeforeStart;
 end;
 
-procedure cCHXTestWriter.ProcessTestStart(
+procedure cCHXTestWriter.ProcessGroupStart(
   const TestResult : tCHXTestResults);
 begin
   // A writer attached only to a child may not receive ProcessBeforeStart.
@@ -239,13 +239,13 @@ begin
 
   FPathStack.Add(TestResult.TestName);
 
-  OnTestStart(TestResult);
+  OnGroupStart(TestResult);
 end;
 
-procedure cCHXTestWriter.ProcessTestEnd(const TestResult : tCHXTestResults);
+procedure cCHXTestWriter.ProcessGroupEnd(const TestResult : tCHXTestResults);
 begin
   try
-    OnTestEnd(TestResult);
+    OnGroupEnd(TestResult);
   finally
     if FPathStack.Count > 0 then
       FPathStack.Delete(FPathStack.Count - 1);
@@ -284,12 +284,12 @@ begin
   // Do nothing by default
 end;
 
-procedure cCHXTestWriter.OnTestStart(const TestResult : TCHXTestResults);
+procedure cCHXTestWriter.OnGroupStart(const TestResult : TCHXTestResults);
 begin
   // Do nothing by default
 end;
 
-procedure cCHXTestWriter.OnTestEnd(const TestResult : TCHXTestResults);
+procedure cCHXTestWriter.OnGroupEnd(const TestResult : TCHXTestResults);
 begin
   // Do nothing by default
 end;

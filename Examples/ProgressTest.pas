@@ -77,8 +77,8 @@ begin
   Console := cCHXTWConsole(MainTest.AddWriter(cCHXTWConsole));
   Console.ShowInfo := True;
   Console.ShowProgress := True;
-  // The loop is instantaneous: redraw on every step to show all of them.
-  Console.ProgressIntervalMS := 0;
+  // We can set ProgressIntervalMS to draw every step and show all of them.
+  // Console.ProgressIntervalMS := 0;
 
   RunCode := MainTest.RunAllCases;
   Results := MainTest.TestResults;
