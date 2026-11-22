@@ -18,7 +18,7 @@ Two writers are included:
 - `ucCHXTWJSON`: machine-readable JSON document.
 
 The engine and the writers are decoupled: a group can have several writers, and
-writers are propagated to the children of the group that owns them.
+writers are propagated to every descendant of the group that owns them.
 
 ## Units
 

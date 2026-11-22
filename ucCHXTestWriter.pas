@@ -7,8 +7,9 @@ unit ucCHXTestWriter;
   hooks. Descendants only override the hooks and, optionally, `WriteSummary`.
 
   Writers added by class type through `cCHXTestGroup.AddWriter` are created
-  and freed by the group and attached to its direct children. Writers added as
-  instances stay owned by the caller and are attached only to that group.
+  and freed by the group. Both `AddWriter` overloads propagate the writer to
+  every descendant of the group and to the children added later; writers added
+  as instances stay owned by the caller.
 
   @seealso(ucCHXTestGroup)
   @seealso(utCHXTestResults)
@@ -43,7 +44,7 @@ type
     //< Failure or error message, including soft failure details.
 
     BackTrace : String;
-    //< Backtrace line of the failure, when available.
+    //< Backtrace line of a failed case; empty for errors.
 
     Info : String;
     //< Persistent information sent by the case before it ended.

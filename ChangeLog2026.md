@@ -1,5 +1,35 @@
 # ChangeLog 2026
 
+## 2026-11-22 20:19
+
+Miscellaneous changes and documentation updates
+
+### `utCHXTestResults.pas`, `ucCHXTestGroup.pas`
+- Renamed `NSubTests` to `NSubGroups` in the results record and its uses.
+- Stop recording the backtrace for unexpected exceptions: it only points to
+  `RunCase` and the useful line is lost after the unwind.
+
+### `ucCHXTWConsole.pas`
+- Print the backtrace only for failed cases; errors only print the message.
+- Documented the 250 ms default `ProgressIntervalMS` and the new format
+  argument name.
+
+### `ucCHXTestWriter.pas`
+- Documented that both `AddWriter` overloads propagate writers to every
+  descendant, and that `BackTrace` is empty for errored cases.
+
+### `Examples/fpcfg.cfg`
+- Made `-gh` conditional: define `RELEASE` to build without heap tracing.
+
+### `Examples/SelfTest.pas`
+- Updated the result field and progress interval checks after the renames and
+  the new default.
+
+### Documentation
+- Synced `README.md` and `Docs/*.md` with the renamed callbacks and result
+  field, the writer propagation, the 250 ms progress default, the `RELEASE`
+  build and the missing error backtrace.
+
 ## 2026-11-22 16:11
 
 Little custom fixes.

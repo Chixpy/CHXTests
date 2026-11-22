@@ -157,9 +157,9 @@ type
     ProgressIntervalMS : Integer;
     {< Minimum milliseconds between progress redraws.
 
-      `<= 0` redraws on every `SendProgress` call. Usefull to keep fast loops
-      from flickering. Progress is always redrawn at the start of a case and
-      erased at its end.
+      `<= 0` redraws on every `SendProgress` call; the default of 250 ms keeps
+      fast loops from flickering. Progress is always redrawn at the start of a
+      case and erased at its end.
     }
 
     ShowTime : Boolean;
@@ -187,9 +187,9 @@ type
     CaseEndFmt : String;
     //< Format of a case end line.
     CaseFailMsgFmt : String;
-    //< Format of the failure text; printed for non-successful cases.
+    //< Format of the failure text; printed for failed and errored cases.
     CaseBackTraceMsgFmt : String;
-    //< Format of the backtrace line; printed for non-successful cases.
+    //< Format of the backtrace line; printed for failed cases only.
 
     StartStr : String;
     //< Text for `rtStart`.
@@ -221,8 +221,9 @@ type
     procedure OnCaseEnd(const TestResults : tCHXTestResults); override;
     {< Erase any progress line, print the case end line and its details.
 
-      Failure details and backtrace are printed for failed and errored cases
-      only. `Info` is printed when `ShowInfo` is enabled.
+      Failure details are printed for failed and errored cases; the backtrace
+      only for failed ones, because the useful line is lost for an error.
+      `Info` is printed when `ShowInfo` is enabled.
     }
     procedure OnCaseProgress(const TestResults : tCHXTestResults;
       const Text : String; const Percent : Integer); override;
@@ -518,7 +519,7 @@ begin
       TestResults.NAsserts,              // `%4:d` = Current total assertions
       TestResults.NCases,                // `%5:d` = Current total test cases
       TestResults.NOwnedCases,           // `%6:d` = Total owned test cases
-      TestResults.NSubTests,             // `%7:d` = Total owned tests groups
+      TestResults.NSubGroups,            // `%7:d` = Total owned tests groups
       TestResults.NSkip,                 // `%8:d` = Test cases skipped
       TestResults.NSuccess,              // `%9:d` = Test cases successful
       TestResults.NFailed,               // `%10:d` = Test cases failed
@@ -654,10 +655,12 @@ begin
   end;
 
   WriteStr(CaseEndFmt, TestResults);
-  if not (TestResults.ResultType in [rtSkip, rtSuccess]) then
+  if (TestResults.ResultType in [rtFailed, rtError]) then
   begin
     WriteStr(CaseFailMsgFmt, TestResults);
-    WriteStr(CaseBackTraceMsgFmt, TestResults);
+    // Until a solution is found for Error backtrace...
+    if (TestResults.ResultType in [rtFailed]) then
+      WriteStr(CaseBackTraceMsgFmt, TestResults);
   end;
 
   if ShowInfo then
@@ -710,7 +713,8 @@ begin
   WriteLn;
   WriteLn('Totals:');
   WriteLn(IndentStr, Format('Time: %s / Asserts: %d / Cases: %d / Groups: %d',
-    [TimeToStr(Time), TestResults.NAsserts, TestResults.NCases, TestResults.NSubTests]));
+    [TimeToStr(Time), TestResults.NAsserts, TestResults.NCases,
+    TestResults.NSubGroups]));
   WriteLn('Results:');
   WriteLn(IndentStr, Format(
     '%s: %d / %s (G): %d / %s (C): %d / %s: %d / %s: %d',

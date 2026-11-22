@@ -55,7 +55,7 @@ Record shared by one case, one group and a whole run.
 | `NAsserts` | Assertions evaluated in the case or subtree. |
 | `NCases` | Cases in the subtree, including skipped ones. |
 | `NOwnedCases` | Cases declared directly by this group. |
-| `NSubTests` | Test groups in the subtree. |
+| `NSubGroups` | Test groups in the subtree. |
 | `NSkippedGroups` | Groups reported as skipped in the subtree. |
 | `NSkip` | Skipped cases. |
 | `NSuccess` | Successful cases. |
@@ -65,14 +65,14 @@ Record shared by one case, one group and a whole run.
 | `ResultType` | Highest result of the case or subtree. |
 | `FailedAssert` | Name of the failed assertion or failing statement. |
 | `Message` | Failure or error message, including soft failure details. |
-| `BackTrace` | Backtrace line of the failure, when available. |
+| `BackTrace` | Backtrace line of a failed case; empty for errors. |
 | `Info` | Persistent information sent by the case, joined with `LineEnding`. |
 
 Some details worth knowing:
 
 - `NOwnedCases` and `NCases` are equal for a leaf case. For a group,
   `NCases` grows as the results of its children are merged.
-- `NSubTests` holds the number of **descendants** while a group runs. The root
+- `NSubGroups` holds the number of **descendants** while a group runs. The root
   group adds itself at the end of the run, so after `RunAllCases` the value
   includes the root. The console start line prints the number of direct
   children, because that is what the counter holds at that moment.

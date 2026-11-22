@@ -160,7 +160,7 @@ type
     procedure NotifyBeforeStart;
     //< Forward the before-start event to every attached writer.
     procedure NotifyAfterEnd;
-    {< Forward the after-end event and add this group to `NSubTests`.
+    {< Forward the after-end event and add this group to `NSubGroups`.
 
       Only the root group receives it, so the final group count includes the
       root itself.
@@ -530,7 +530,8 @@ type
     {< Add a Subtest by class type.
 
       Creates an instance `aTestClass` and returns it. Tests added this way
-      ***will be freed on Destroy***.
+      ***will be freed on Destroy***. The new child inherits the writers of
+      this group.
 
       Child names containing `.`, `/` or `\` create intermediate
       `cCHXEmptyTestGroup` placeholders, so a tree can be built from names.
@@ -543,7 +544,8 @@ type
       aTestName : String = ''); overload;
     {< Add an alredy created instance of a test group as a subtest.
 
-      Tests added this way ***will NOT be freed on Destroy***.
+      Tests added this way ***will NOT be freed on Destroy***. The new child
+      and its subtree inherit the writers of this group.
 
       Adding the same instance twice is ignored. When a child with the same
       name already exists, an empty placeholder is replaced; a real group is
@@ -557,10 +559,9 @@ type
       overload;
     {< Add a test results writer (or listener or observer) by class type.
 
-      Creates an instance `WriterClass` of and returns it. Writters added this
-      way ***will be freed on Destroy***. The writer is also attached to the
-      current direct children and to the children added later; it is not
-      propagated recursively to grandchildren.
+      Creates an instance of `WriterClass` and returns it. Writers added this
+      way ***will be freed on Destroy***. The writer is attached to this group,
+      to every current descendant and to the children added later.
 
       @param(WriterClass Class type inherited from `cCHXTestWriter`.)
       @returns(Instance of `WriterClass` created (as a `cCHXTestWriter`).)
@@ -568,14 +569,17 @@ type
     procedure AddWriter(const Writer : cCHXTestWriter); overload;
     {< Add an instance of a test results writer (or listener or observer).
 
-      Writters added this way ***will NOT be freed on Destroy*** and are not
-      propagated to the children. Adding the same instance twice is ignored.
-      Adding a writer to a child never propagates it to the parent.
+      Writers added this way ***will NOT be freed on Destroy***. The writer is
+      propagated recursively to every descendant and to the children added
+      later. Adding the same instance twice is ignored. Adding a writer to a
+      child never propagates it to the parent.
 
       @param(Writer Instance of a class inherited from `cCHXTestWriter`.)
     }
     procedure AddWriters(const WriterList : cCHXTestWriterList);
     {< Add every writer of `WriterList`, skipping the ones already attached.
+
+      Each writer is propagated like `AddWriter`.
 
       @param(WriterList Writers to attach; they are not freed by this group.)
     }
@@ -873,7 +877,7 @@ procedure cCHXTestGroup.NotifyAfterEnd;
 var
   aWriter: cCHXTestWriter;
 begin
-  Inc(TestResults.NSubTests); // Adding main test.
+  Inc(TestResults.NSubGroups); // Adding main test.
   for aWriter in TestWriters do
     aWriter.ProcessAfterEnd(TestResults);
 end;
@@ -962,7 +966,7 @@ begin
   TestResults.TreeDepth := Self.TreeDepth;
   TestResults.NOwnedCases := TestCases.Count;
   TestResults.NCases := TestCases.Count;
-  TestResults.NSubTests := TestChilds.Count;
+  TestResults.NSubGroups := TestChilds.Count;
 end;
 
 procedure cCHXTestGroup.AddCaseSkip(const aCase : pTestCase);
@@ -1783,8 +1787,9 @@ begin
       begin
         FailedAssert := Format(rsUnexpectedException, [E.ClassName]);
         // Not useful here... it doesn't show the line inside the method...
-        if (ExceptAddr <> nil) then
-          TestCase^.TestResults.BackTrace := Trim(BackTraceStrFunc(ExceptAddr));
+        // So, don't write backtrace, until a solution is found
+        // if (ExceptAddr <> nil) then
+        //   TestCase^.TestResults.BackTrace := Trim(BackTraceStrFunc(ExceptAddr));
         AddCaseError(TestCase, CombinedMessage(E.Message));
       end;
     end;

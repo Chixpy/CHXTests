@@ -61,7 +61,7 @@ type
     NOwnedCases : Cardinal;
     //< Cases declared directly by this group, without its children.
 
-    NSubTests : Cardinal;
+    NSubGroups : Cardinal;
     {< Test groups in this subtree.
 
       While a group runs it holds the number of its descendants. The root adds
@@ -139,7 +139,7 @@ begin
     Self.ResultType := aResult.ResultType;
 
   Inc(Self.NAsserts, aResult.NAsserts);
-  Inc(Self.NSubTests, aResult.NSubTests);
+  Inc(Self.NSubGroups, aResult.NSubGroups);
   Inc(Self.NSkippedGroups, aResult.NSkippedGroups);
   Inc(Self.NCases, aResult.NCases);
   Inc(Self.NSkip, aResult.NSkip);
@@ -158,7 +158,7 @@ begin
     NAsserts := 0;
     NCases := 0;
     NOwnedCases := 0;
-    NSubTests := 0;
+    NSubGroups := 0;
     NSkippedGroups := 0;
 
     NSkip := 0;

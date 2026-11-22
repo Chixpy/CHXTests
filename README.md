@@ -29,7 +29,9 @@ From the `Examples/` directory:
 - Windows: `Build.bat BasicTest.pas`
 
 Executables are written to `Examples/bin` and compiled units to
-`Examples/lib`.
+`Examples/lib`. The build enables heap tracing (`-gh`); define `RELEASE`
+(`fpc -dRELEASE @fpcfg.cfg BasicTest.pas`) to omit it and skip the heaptrc
+dump at the end of every run.
 
 The examples cover different parts of the runner:
 
@@ -170,7 +172,7 @@ Console rendering is opt-in:
 - `ShowInfo := True` prints the persistent information at case end.
 - `ShowProgress := True` renders progress with carriage returns and restores
   the case line when the case finishes.
-- `ProgressIntervalMS` (default 100) is the minimum time between progress
+- `ProgressIntervalMS` (default 250) is the minimum time between progress
   redraws; `0` redraws on every call. The first update of a case is always
   drawn.
 
@@ -182,13 +184,13 @@ wrapped.
 ## Writers and the final summary
 
 The engine and the writers are decoupled. `AddWriter(Class)` creates and owns
-the writer; passing a writer instance does not transfer ownership. Writers
-added by class are propagated to the direct children, existing and future; a
-writer added as an instance stays in that group only. Adding a writer to a
-child never propagates upward.
+the writer; passing a writer instance does not transfer ownership. Both
+overloads propagate the writer to every descendant of the group and to the
+children added later; a writer added to a child covers only that subtree.
+Adding a writer to a child never propagates upward.
 
-Writers receive the virtual callbacks `OnBeforeStart`, `OnTestStart`,
-`OnCaseStart`, `OnCaseEnd`, `OnCaseInfo`, `OnCaseProgress`, `OnTestEnd` and
+Writers receive the virtual callbacks `OnBeforeStart`, `OnGroupStart`,
+`OnCaseStart`, `OnCaseEnd`, `OnCaseInfo`, `OnCaseProgress`, `OnGroupEnd` and
 `OnAfterEnd`. The engine calls these through the non-virtual `Process*`
 methods, which also maintain the group path and collect failures. Override the
 `On*` hooks (and optionally `WriteSummary`), not the `Process*` methods.

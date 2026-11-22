@@ -37,7 +37,6 @@ and line numbers included):
   ┆ [12:00:00] ExampleCaseError ☢️ ¡ERROR! [T=15] (TA=10)
   ┆   ┆ Unexpected Exception: ERangeError
   ┆   ┆ Range check error
-  ┆   ┆ $00000000  RUNCASE,  line 1761 of ../ucCHXTestGroup.pas
 [T=23] cTestCases ☢️ ¡ERROR! (TA=12 TC=4 / Sk=1 Sc=1 F=1 E=1)
 
 Totals:
@@ -53,7 +52,6 @@ Failures and errors:
   ┆ ☢️ ¡ERROR! cTestCases.ExampleCaseError
   ┆   ┆ Assertion: Unexpected Exception: ERangeError
   ┆   ┆ Message: Range check error
-  ┆   ┆ Backtrace: $00000000  RUNCASE,  line 1761 of ../ucCHXTestGroup.pas
 ```
 
 The totals are printed in `OnAfterEnd`; the failure summary is printed after
@@ -77,7 +75,7 @@ Any `*Fmt` property can be replaced to change the layout.
 | `%4:d` | `NAsserts`: assertions evaluated so far. |
 | `%5:d` | `NCases`: cases evaluated in the subtree. |
 | `%6:d` | `NOwnedCases`: cases declared by the group. |
-| `%7:d` | `NSubTests`: groups in the subtree (direct children at start). |
+| `%7:d` | `NSubGroups`: groups in the subtree (direct children at start). |
 | `%8:d` | `NSkip`: skipped cases. |
 | `%9:d` | `NSuccess`: successful cases. |
 | `%10:d` | `NFailed`: failed cases. |
@@ -94,12 +92,12 @@ Defaults (the `ksDef*Fmt` constants):
 | Property | Default |
 | --- | --- |
 | `BeforeStartFmt` | empty |
-| `TestStartFmt` | `%0:s[%17:s] %2:s %13:s (Cases = %6:d Groups = %7:d)` |
+| `GroupStartFmt` | `%0:s[%17:s] %2:s %13:s (Cases = %6:d Groups = %7:d)` |
 | `CaseStartFmt` | `%0:s%1:s[%17:s] %2:s ` |
 | `CaseEndFmt` | `%13:s [T=%12:d] (TA=%4:d)` |
 | `CaseFailMsgFmt` | `%0:s%1:s%1:s%14:s%0:s%1:s%1:s%15:s` |
 | `CaseBackTraceMsgFmt` | `%0:s%1:s%1:s%16:s` |
-| `TestEndFmt` | `%0:s[T=%12:d] %2:s %13:s (TA=%4:d TC=%5:d / Sk=%8:d Sc=%9:d F=%10:d E=%11:d)` |
+| `GroupEndFmt` | `%0:s[T=%12:d] %2:s %13:s (TA=%4:d TC=%5:d / Sk=%8:d Sc=%9:d F=%10:d E=%11:d)` |
 | `AfterEndFmt` | empty |
 
 `AfterEndFmt` is stored but the totals block is written directly by
@@ -129,7 +127,7 @@ Console.SkipStr := '[SKIP]';
 | --- | --- | --- |
 | `IndentStr` | `  ┆ ` | Padding added for each nesting level. |
 | `TextWidth` | `80` | Maximum columns per line; `<= 0` disables wrapping. |
-| `ProgressIntervalMS` | `100` | Minimum milliseconds between progress redraws; `<= 0` draws every call. |
+| `ProgressIntervalMS` | `250` | Minimum milliseconds between progress redraws; `<= 0` draws every call. |
 | `ShowTime` | `True` | Print the current time on group and case lines. |
 | `ShowInfo` | `False` | Print the persistent `Info` at case end. |
 | `ShowProgress` | `False` | Render `SendProgress` with carriage returns. |
@@ -142,7 +140,8 @@ only controls the per-case information line.
 
 Free text is wrapped to `TextWidth` columns:
 
-- the failed assertion, message and backtrace of a failed or errored case,
+- the failed assertion and message of a failed or errored case, and the
+  backtrace of a failed one,
 - the persistent `Info` when `ShowInfo` is enabled,
 - the `Assertion`, `Message`, `Info` and `Backtrace` items of the summary.
 
@@ -169,13 +168,13 @@ For every case the writer:
 1. prints the case start line and stores it, so it can be redrawn,
 2. erases any progress line at case end and redraws the start line when
    progress was shown,
-3. prints the case end line, and the failure message and backtrace for cases
-   that are neither skipped nor successful,
+3. prints the case end line, plus the failure message for failed and errored
+   cases and the backtrace only for failed ones,
 4. prints the persistent `Info` when `ShowInfo` is enabled.
 
 Progress is printed with a leading carriage return and blanked with spaces
 before the next line, so it never accumulates. `ProgressIntervalMS` throttles
-redraws: with the default of 100 ms, fast loops do not flicker; set it to `0`
+redraws: with the default of 250 ms, fast loops do not flicker; set it to `0`
 to redraw on every `SendProgress` call. The first update of a case is always
 drawn and the line is erased at case end. See `Examples/ProgressTest.pas`.
 
@@ -197,7 +196,8 @@ Empty items are skipped. Nothing is printed when there are no failures.
 
 ## Tips
 
-- Compile with `-O- -gl` so backtraces contain file names and line numbers.
+- Compile with `-O- -gl` so backtraces of failures contain file names and line
+  numbers.
 - A failing case is `❌ Failed`; a case that raised another exception is
-  `☢️ ¡ERROR!`. A backtrace pointing to `RunCase` is expected for errors: the
-  original line inside the case is not recoverable.
+  `☢️ ¡ERROR!`. Errors are printed without a backtrace: the original line
+  inside the case is not recoverable, and the engine line is not useful.

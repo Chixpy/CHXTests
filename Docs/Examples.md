@@ -16,8 +16,9 @@ cd Examples
   call FPC. The relevant flags live in `fpcfg.cfg`: `-O-` (no optimizations),
   `-gl` (line info), `-gh` (heaptrc) and `-Ciort` (checks).
 - `-Fu..` and `-Fi..` let the programs find the root units and the include.
-- Every run with `-gh` prints a heaptrc dump at the end; `0 unfreed memory
-  blocks` is the expected result.
+- `-gh` is enabled unless `-dRELEASE` is defined. Without it, every run prints
+  a heaptrc dump at the end; `0 unfreed memory blocks` is the expected result.
+  Define `RELEASE` to build a cleaner executable without heap tracing.
 - The `Illegal compiler switch "FUNCTIONREFERENCES+"` warning under FPC 3.3.1
   is expected and harmless.
 
@@ -54,9 +55,8 @@ Expected:
 `RunAllCases` returns `2`, but the program checks the counts and maps the
 intentional result to exit code `0`. It returns `1` when the results change.
 
-The error is reported with a backtrace pointing to `RunCase`, not to the line
-inside the case: that information is not recoverable after the exception
-unwinds.
+The error is reported without a backtrace: the line inside the case is not
+recoverable after the exception unwinds, and the engine line is not useful.
 
 ### `ExceptionTest`
 
@@ -86,8 +86,9 @@ optional first argument is the number of loop iterations (default `10`; values
 below `1` fall back to `10`). The program checks the persistent `Info` text and
 the counters; it exits with `0` on success and `1` otherwise.
 
-The `Info` text is long enough to show the word wrap, and
-`ProgressIntervalMS := 0` makes the instantaneous loop redraw every step.
+The `Info` text is long enough to show the word wrap. The program keeps the
+default `ProgressIntervalMS` (`250` ms), so the instantaneous loop redraws only
+the first update; set it to `0` to redraw every step.
 
 ### `SelfTest`
 
@@ -134,8 +135,8 @@ as `SubTests`, with one more level of indentation.
 ### `WriterAfterChild`
 
 Adds a writer **after** the first child, then adds a second child. Shows that
-children added later also receive the writer. Only direct children are
-propagated by `AddWriter(Class)`; see [ucCHXTestGroup](ucCHXTestGroup.md#writers).
+writers propagate to every descendant and that children added later also
+receive them; see [ucCHXTestGroup](ucCHXTestGroup.md#writers).
 
 ### `WriterInChild`
 

@@ -19,14 +19,14 @@ public
   property Failures : tCHXTestFailureList read;
   procedure WriteSummary; virtual;
   procedure OnBeforeStart; virtual;
-  procedure OnTestStart(const TestResult : tCHXTestResults); virtual;
-  procedure OnTestEnd(const TestResult : tCHXTestResults); virtual;
+  procedure OnGroupStart(const TestResult : tCHXTestResults); virtual;
+  procedure OnGroupEnd(const TestResult : tCHXTestResults); virtual;
   procedure OnCaseStart(const TestResult : tCHXTestResults); virtual;
   procedure OnCaseEnd(const TestResult : tCHXTestResults); virtual;
   procedure OnCaseInfo(const TestResult : tCHXTestResults;
     const Text : String); virtual;
   procedure OnCaseProgress(const TestResult : tCHXTestResults;
-    const Text : String; const Percent : Integer); virtual;
+    const Text : String; const Percent : Integer = -1); virtual;
   procedure OnAfterEnd(const TestResult : tCHXTestResults); virtual;
 end;
 ```
@@ -41,8 +41,8 @@ runs.
 | Hook | When |
 | --- | --- |
 | `OnBeforeStart` | Once, before the observed root group starts. |
-| `OnTestStart` | A group starts. `TestResult` is the group result so far. |
-| `OnTestEnd` | A group ends, with aggregated results. |
+| `OnGroupStart` | A group starts. `TestResult` is the group result so far. |
+| `OnGroupEnd` | A group ends, with aggregated results. |
 | `OnCaseStart` | A case starts; its result is already `rtStart`. |
 | `OnCaseEnd` | A case ends, whatever its result. |
 | `OnCaseInfo` | A case sent persistent information with `SendInfo`. |
@@ -56,10 +56,10 @@ A writer attached only to a child group never receives `OnBeforeStart` or
 ## Paths
 
 `CurrentPath` is the `'.'`-joined path of the group being processed. The engine
-pushes the group name in `ProcessTestStart` before calling `OnTestStart`, so:
+pushes the group name in `ProcessGroupStart` before calling `OnGroupStart`, so:
 
 - during `OnCaseEnd` and `OnCaseStart` it is the path of the containing group,
-- during `OnTestStart` and `OnTestEnd` it already includes the group itself,
+- during `OnGroupStart` and `OnGroupEnd` it already includes the group itself,
 - outside a run it is empty.
 
 For a case inside `Root.Child`, `CurrentPath` is `Root.Child`. The JSON writer
@@ -78,11 +78,11 @@ calling `OnCaseEnd`:
 | `ResultType` | `rtFailed` or `rtError`. |
 | `FailedAssert` | Name of the failed assertion or statement. |
 | `Message` | Failure or error message. |
-| `BackTrace` | Backtrace line, when available. |
+| `BackTrace` | Backtrace line of a failed case; empty for errors. |
 | `Info` | Persistent information sent by the case. |
 
 The list is cleared at the start of each run: in `ProcessBeforeStart`, and in
-`ProcessTestStart` when the writer did not receive `ProcessBeforeStart`
+`ProcessGroupStart` when the writer did not receive `ProcessBeforeStart`
 (the case of a writer attached only to a child).
 
 ## Summary
@@ -155,7 +155,9 @@ that needs the path publicly can expose it with a property.
 
 `cCHXTestGroup.AddWriter(Class)` creates the instance and keeps it in the
 group's owned list. `AddWriter(Instance)` only stores the instance; the caller
-must free it.
+must free it. Both overloads attach the writer to the group and to every
+descendant, existing or added later; a writer added to a child only covers
+that subtree.
 
 A writer receives events from the group it is attached to and from the groups
 and cases below it, so one writer per root is the usual setup. See

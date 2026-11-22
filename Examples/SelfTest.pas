@@ -351,7 +351,7 @@ begin
   CheckCount('success: error', Results.NError, 0);
   CheckCount('success: skip', Results.NSkip, 0);
   CheckCount('success: skipped groups', Results.NSkippedGroups, 0);
-  CheckCount('success: groups', Results.NSubTests, 1);
+  CheckCount('success: groups', Results.NSubGroups, 1);
   CheckCount('success: asserts', Results.NAsserts, 1);
 end;
 
@@ -377,7 +377,7 @@ begin
   CheckCount('failure: error', Results.NError, 0);
   CheckCount('failure: skip', Results.NSkip, 0);
   CheckCount('failure: skipped groups', Results.NSkippedGroups, 0);
-  CheckCount('failure: groups', Results.NSubTests, 1);
+  CheckCount('failure: groups', Results.NSubGroups, 1);
   CheckCount('failure: asserts', Results.NAsserts, 1);
 end;
 
@@ -403,7 +403,7 @@ begin
   CheckCount('error: error', Results.NError, 1);
   CheckCount('error: skip', Results.NSkip, 0);
   CheckCount('error: skipped groups', Results.NSkippedGroups, 0);
-  CheckCount('error: groups', Results.NSubTests, 1);
+  CheckCount('error: groups', Results.NSubGroups, 1);
   CheckCount('error: asserts', Results.NAsserts, 0);
 end;
 
@@ -429,7 +429,7 @@ begin
   CheckCount('empty: error', Results.NError, 0);
   CheckCount('empty: skip', Results.NSkip, 0);
   CheckCount('empty: skipped groups', Results.NSkippedGroups, 1);
-  CheckCount('empty: groups', Results.NSubTests, 1);
+  CheckCount('empty: groups', Results.NSubGroups, 1);
   CheckCount('empty: asserts', Results.NAsserts, 0);
 end;
 
@@ -456,7 +456,7 @@ begin
   CheckCount('disabled: error', Results.NError, 0);
   CheckCount('disabled: skip', Results.NSkip, 1);
   CheckCount('disabled: skipped groups', Results.NSkippedGroups, 1);
-  CheckCount('disabled: groups', Results.NSubTests, 1);
+  CheckCount('disabled: groups', Results.NSubGroups, 1);
   CheckCount('disabled: asserts', Results.NAsserts, 0);
 end;
 
@@ -484,7 +484,7 @@ begin
   CheckCount('skipped case: skip', Results.NSkip, 1);
   CheckCount('skipped case: skipped groups',
     Results.NSkippedGroups, 0);
-  CheckCount('skipped case: groups', Results.NSubTests, 1);
+  CheckCount('skipped case: groups', Results.NSubGroups, 1);
   CheckCount('skipped case: asserts', Results.NAsserts, 0);
 end;
 
@@ -519,7 +519,7 @@ begin
   CheckCount('child skips: skip', ParentResults.NSkip, 1);
   CheckCount('child skips: skipped groups',
     ParentResults.NSkippedGroups, 2);
-  CheckCount('child skips: groups', ParentResults.NSubTests, 3);
+  CheckCount('child skips: groups', ParentResults.NSubGroups, 3);
   CheckCount('child skips: asserts', ParentResults.NAsserts, 1);
 
   CheckResultType('disabled child: type',
@@ -656,7 +656,7 @@ begin
   aConsole := cWrapConsole.Create;
   try
     CheckCode('wrap: default width', aConsole.TextWidth, 80);
-    CheckCode('wrap: default interval', aConsole.ProgressIntervalMS, 100);
+    CheckCode('wrap: default interval', aConsole.ProgressIntervalMS, 250);
 
     CheckCode('wrap: ascii columns', aConsole.Cols('abc'), 3);
     CheckCode('wrap: utf8 columns', aConsole.Cols('áé'), 2);

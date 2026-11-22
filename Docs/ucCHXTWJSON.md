@@ -37,10 +37,10 @@ The library units do not depend on `fcl-json`: the document is built by hand.
 ## When the document is generated
 
 The tree is built in memory from the events. When the last group of the
-observed root ends (`OnTestEnd`), the writer serializes the tree:
+observed root ends (`OnGroupEnd`), the writer serializes the tree:
 
-- A writer attached to the root produces the whole run.
-- A writer attached to a child produces a document that starts at that child,
+- A writer added to the root produces the whole run.
+- A writer added to a child produces a document that starts at that child,
   because the child is the observed root for this writer and it never receives
   `OnAfterEnd`.
 
@@ -184,7 +184,7 @@ Real output of `Examples/Subsubtest.pas`:
 | `failed` | Failed cases. | `NFailed` |
 | `errors` | Cases that raised an unexpected exception. | `NError` |
 
-`counts.groups` is computed by walking the tree, so unlike `NSubTests` it
+`counts.groups` is computed by walking the tree, so unlike `NSubGroups` it
 always includes the group itself.
 
 ### Case
@@ -198,7 +198,7 @@ always includes the group itself.
 | `durationMs` | integer | Elapsed time in milliseconds. |
 | `failedAssert` | string | Name of the failed assertion or statement. |
 | `message` | string | Failure or error message (may contain newlines escaped as `\n`). |
-| `backtrace` | string | Backtrace line, possibly empty. |
+| `backtrace` | string | Backtrace line of a failed case; empty for errors. |
 | `info` | string | Persistent information from `SendInfo`, lines joined with `\n`. |
 
 ## Guarantees

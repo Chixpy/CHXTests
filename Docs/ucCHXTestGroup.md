@@ -72,7 +72,7 @@ Two overloads exist:
 Rules of `AddChildTest`:
 
 - `TreeDepth` of the new child is the depth of the parent plus one.
-- The child receives a copy of the parent's current writer list.
+- The child and its current subtree receive the parent's writer list.
 - Adding the same instance twice (as a direct child) is ignored.
 - When a child with the same name already exists:
   - if it is a `cCHXEmptyTestGroup` placeholder, it is replaced by the new
@@ -108,18 +108,21 @@ MainTest.AddWriter(Writer);                  // caller owns it
 ```
 
 The class overload creates the instance, keeps it in `OwnedWriters` and frees
-it with the group. The instance overload only stores it in `TestWriters`.
+it with the group. The instance overload only stores it in `TestWriters`; the
+caller keeps its ownership.
 
 Propagation:
 
-- The `AddWriter(Class)` overload copies the new writer into the **direct**
-  children, existing and future. It is not propagated recursively to
-  grandchildren.
-- The `AddWriter(Instance)` overload attaches the writer only to that group.
-- A child added later receives a copy of the parent's writer list at the moment
-  it is added.
-- A writer added to a child is never propagated to its parent.
-- Add writers before building the tree to have every group writing.
+- Both overloads attach the writer to the group and to **every descendant**
+  that already exists (children, grandchildren and so on).
+- Children added later receive the parent's writer list at the moment they are
+  added, recursively for their own subtree.
+- A writer added to a child covers only that subtree: it never propagates to
+  the parent or to its siblings.
+- Adding the same instance twice is ignored.
+
+Adding the writer to an ancestor covers the whole subtree, so the order does
+not matter as long as it is added before the run starts.
 
 See [ucCHXTestWriter](ucCHXTestWriter.md) for the event model.
 
@@ -137,10 +140,10 @@ Runs every case of the group and of its children, recursively. Event order:
 | --- | --- | --- |
 | 1 | `DoBeforeStart` + `OnBeforeStart` | — |
 | 2 | `TestResultInit` | `TestResultInit` |
-| 3 | `DoTestStart` + `OnTestStart` | `DoTestStart` + `OnTestStart` |
+| 3 | `DoGroupStart` + `OnGroupStart` | `DoGroupStart` + `OnGroupStart` |
 | 4 | each case: start, execute, end | each case: start, execute, end |
 | 5 | each child: its own `RunAllCases` | each child: its own `RunAllCases` |
-| 6 | `DoTestEnd` + `OnTestEnd` | `DoTestEnd` + `OnTestEnd` |
+| 6 | `DoGroupEnd` + `OnGroupEnd` | `DoGroupEnd` + `OnGroupEnd` |
 | 7 | `DoAfterEnd` + `OnAfterEnd` + `WriteSummary` | — |
 
 A group that was created but never added to a parent has `TreeDepth = 0`, so it
@@ -179,9 +182,9 @@ rtNone < rtStart < rtSkip < rtSuccess < rtFailed < rtError
 
 The counters of the last run are available in `TestResults` (`NAsserts`,
 `NCases`, `NSuccess`, `NFailed`, `NError`, `NSkip`, `NSkippedGroups`,
-`NSubTests`, `TimeElapsed`). See [utCHXTestResults](utCHXTestResults.md).
+`NSubGroups`, `TimeElapsed`). See [utCHXTestResults](utCHXTestResults.md).
 
-`NSubTests` is worth an explanation: while a group runs it holds the number of
+`NSubGroups` is worth an explanation: while a group runs it holds the number of
 its descendants, and the root adds itself when the run ends. After
 `RunAllCases` on the root it is the total number of groups, root included.
 
@@ -382,7 +385,7 @@ without writing a writer:
 | Method | Called |
 | --- | --- |
 | `DoBeforeStart` | On the root, before the run starts. |
-| `DoTestStart` / `DoTestEnd` | When this group starts and ends. |
+| `DoGroupStart` / `DoGroupEnd` | When this group starts and ends. |
 | `DoCaseStart` / `DoCaseEnd` | Before and after each case of this group, with its result. |
 | `DoAfterEnd` | On the root, after the run ends. |
 
@@ -394,9 +397,9 @@ They run before the corresponding writer callbacks.
   back.
 - `TreeDepth` is read-only; it is assigned by the parent when the group is
   added.
-- An unexpected exception is reported as `rtError`. Its backtrace points to
-  the engine call, not to the exact line inside the case, because the
-  information is not recoverable after the exception unwinds. Compile with
-  optimizations off and `-gl` for better messages.
+- An unexpected exception is reported as `rtError` without a backtrace: the
+  line inside the case is not recoverable after the exception unwinds, and the
+  engine line is not useful. Compile with optimizations off and `-gl` for
+  better messages on failures.
 - `RunCase` does not update the group counters and does not emit group events;
   the JSON writer therefore produces no document for a bare `RunCase`.
