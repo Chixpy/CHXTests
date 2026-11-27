@@ -1,5 +1,34 @@
 # ChangeLog 2026
 
+## 2026-11-27 02:11
+
+Add no-Sigma SameValue overloads and rename SameValueFunc macro
+
+### `ucCHXTestGroup.inc`
+- Rename the `TypeSameValue` macro to `SameValueFunc` in the header, macro
+  examples and generated `TestSameValueMethods` code.
+- Add `MustEqual`, `MustNotEqual`, `MayEqual` and `MayNotEqual` overloads
+  without `Sigma` when `TestSameValueMethods` is active. They use
+  `SameValueFunc(Value, Correct, Default(CustomType))`, so the configured
+  function can apply its default tolerance.
+
+### `ucCHXTestGroup.pas`
+- Update the `SameValueFunc` macro defines used when generating the built-in
+  `Single` and `Double` assertions.
+- Update float assertion PasDoc to describe the `(Value, Correct, Sigma)` and
+  `(Value, Correct)` forms.
+
+### `Docs/ucCHXTestGroup.inc.md`
+- Document the no-Sigma `SameValueFunc` overloads and the
+  `TypeSameValue` -> `SameValueFunc` macro rename.
+- Document the `Sigma = 0` or `Default(...)` contract for default tolerance.
+- Move the generated-method include in the custom-type example to a `public`
+  section so assertions are not discovered as test cases.
+
+### `Docs/ucCHXTestGroup.md`
+- Document the optional `Sigma` for `Single`/`Double` `SameValue` assertions,
+  including the default-tolerance contract and a no-Sigma example.
+
 ## 2026-11-22 20:52
 
 Replace Generics.Collections with fgl

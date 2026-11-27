@@ -418,12 +418,13 @@ type
     Types generated in this unit:
 
       - `Int64`, `QWord`, `Char`, `String`, `Currency`: equality and order.
-      - `Single`, `Double`: `SameValue` with an extra `Sigma` argument instead
-        of `=` and `<>`, plus order comparisons.
+      - `Single`, `Double`: `SameValue` with an extra `Sigma` argument, or
+        without `Sigma` to use `Default(CustomType)`, instead of `=` and
+        `<>`, plus order comparisons.
       - `Pointer`, `TObject`: equality only.
 
-    The float overloads take `(Value, Correct, Sigma)`; the comparison order
-    does not matter for `Sigma`.
+    The float `SameValue` overloads take `(Value, Correct, Sigma)` or
+    `(Value, Correct)`; the comparison order does not matter for `Sigma`.
 
     To be clear: `Value` is the left value and `Correct` is the right one.
     "/Value/ must be greater/less than (or equal to) /Correct/".
@@ -1450,8 +1451,8 @@ end;
 
 // Use same defines as in declaration type
 {$DEFINE TestEquMethods}      // `=` and `<>`
-{$UNDEF TestSameValueMethods} // `TypeSameValue`
-{.DEFINE TypeSameValue := <SameValueFunc>}
+{$UNDEF TestSameValueMethods} // `SameValueFunc`
+{.DEFINE SameValueFunc := <SameValueFunc>}
 {$DEFINE TestGrtLssMethods}   // `<`, `>`, `<=` and `>=`
 
 {$DEFINE FToString := IntToStr}
@@ -1471,8 +1472,8 @@ end;
 {$I 'ucCHXTestGroup.inc'}
 
 {$UNDEF TestEquMethods}          // `=` and `<>`
-{$DEFINE TestSameValueMethods}   // `TypeSameValue`
-{$DEFINE TypeSameValue := Math.SameValue}
+{$DEFINE TestSameValueMethods}   // `SameValueFunc`
+{$DEFINE SameValueFunc := Math.SameValue}
 {$DEFINE TestGrtLssMethods}      // `<`, `>`, `<=` and `>=`
 
 {$DEFINE CustomType := Single}
@@ -1483,8 +1484,8 @@ end;
 {.$I 'ucCHXTestGroup.inc'}
 
 {$DEFINE TestEquMethods}     // `=` and `<>`
-{$UNDEF TestSameValueMethods}   // `TypeSameValue`
-{.$DEFINE TypeSameValue := <SameValueFunc>}
+{$UNDEF TestSameValueMethods}   // `SameValueFunc`
+{.$DEFINE SameValueFunc := <SameValueFunc>}
 {$UNDEF TestGrtLssMethods}  // `<`, `>`, `<=` and `>=`
 
 {$DEFINE FToString := HexStr}

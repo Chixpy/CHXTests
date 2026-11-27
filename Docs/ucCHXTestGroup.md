@@ -299,7 +299,7 @@ types:
 | Type | `Must`/`May` methods |
 | --- | --- |
 | `Int64`, `QWord`, `Char`, `String`, `Currency` | `MustEqual` (`=`), `MustNotEqual` (`<>`), `MustGreater` (`>`), `MustLess` (`<`), `MustGrtEqu` (`>=`), `MustLssEqu` (`<=`) |
-| `Single`, `Double` | `MustEqual`/`MustNotEqual` with `SameValue` and a `Sigma` argument, plus the four order comparisons |
+| `Single`, `Double` | `MustEqual`/`MustNotEqual` with `SameValue` and an optional `Sigma` argument (omitted uses `Default(CustomType)`), plus the four order comparisons |
 | `Pointer`, `TObject` | `MustEqual` (`=`), `MustNotEqual` (`<>`) |
 
 Each hard assertion has a `May*` soft counterpart with the same signature.
@@ -309,6 +309,7 @@ MustEqual(LengthNames, 3, 'Length(Names)');
 MustGreater(Count, 0);
 MustLssEqu(Ratio, 1.0);
 MustEqual(1.0, 1.0001, 0.001);   // SameValue with Sigma
+MustEqual(1.0, 1.0001);          // SameValue with default sigma
 ```
 
 The generic signature is:
@@ -323,7 +324,10 @@ it is formatted with `Format(Msg, [String(Value), String(Correct)])`, that is,
 `%0:s` is `Value` and `%1:s` is `Correct`.
 
 Floats do not have `=` and `<>` overloads on purpose: compare them with the
-`SameValue` overload and a `Sigma`.
+`SameValue` overload, with `Sigma` or without it. When `Sigma` is `0` or
+`Default(...)`, the configured `SameValueFunc` should apply the default
+tolerance for the type; that default can be literally `0` or another value
+that depends on the data type, as in `Math.SameValue`.
 
 ### Custom types
 

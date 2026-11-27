@@ -20,8 +20,10 @@ For each type and each enabled comparison, two methods are generated:
 | `>` | `MustGreater` | `MayGreater` |
 | `<=` | `MustLssEqu` | `MayLssEqu` |
 | `>=` | `MustGrtEqu` | `MayGrtEqu` |
-| `SameValue(A, B, Sigma)` | `MustEqual` | `MayEqual` |
-| `not SameValue(A, B, Sigma)` | `MustNotEqual` | `MayNotEqual` |
+| `SameValueFunc(A, B, Sigma)` | `MustEqual` | `MayEqual` |
+| `not SameValueFunc(A, B, Sigma)` | `MustNotEqual` | `MayNotEqual` |
+| `SameValueFunc(A, B, Default(CustomType))` | `MustEqual` | `MayEqual` |
+| `not SameValueFunc(A, B, Default(CustomType))` | `MustNotEqual` | `MayNotEqual` |
 
 Signature:
 
@@ -30,7 +32,9 @@ procedure MustEqual(const Value, Correct : CustomType;
   Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
 ```
 
-(Floats add `Sigma` as a third value parameter.)
+The `SameValueFunc` variant also takes `(Value, Correct, Sigma)`. An overload
+without `Sigma` uses `Default(CustomType)`, which is intended for the default
+tolerance of the type.
 
 Every method calls `MustFail` or `MayFail`, so the behaviour is the same as the
 hand-written assertions: hard failures abort the case, soft failures are
@@ -45,9 +49,9 @@ recorded and reported at case end.
 | `TestGroupClass` | Class that receives the implementation, for example `cMyTests`. |
 | `CustomType` | Type of the generated assertions. |
 | `TestEquMethods` | Generate `=` and `<>`. |
-| `TestSameValueMethods` | Generate the `SameValue` variant with `Sigma`. |
+| `TestSameValueMethods` | Generate the `SameValueFunc` variant, with and without `Sigma`. |
 | `TestGrtLssMethods` | Generate `<`, `>`, `<=` and `>=`. |
-| `TypeSameValue` | Function used by the `SameValue` variant. |
+| `SameValueFunc` | Function used by the `SameValueFunc` variant. |
 | `FToString` | Function that converts a value to string for messages. |
 
 `TestEquMethods` and `TestSameValueMethods` are mutually exclusive for a type,
@@ -62,19 +66,20 @@ type
   cMyTests = class(cCHXTestGroup)
   published
     procedure ExampleCase;
-  {$MACRO ON}
+  public
+    {$MACRO ON}
 
-  {$PUSH}
-  {$DEFINE TestMethodsDecl}   // Add declarations
-  {$UNDEF TestMethodsImpl}    // Don't add implementations
+    {$PUSH}
+    {$DEFINE TestMethodsDecl}   // Add declarations
+    {$UNDEF TestMethodsImpl}    // Don't add implementations
 
-  {$DEFINE TestEquMethods}       // Add `=` and `<>`
-  {$UNDEF TestSameValueMethods}  // Don't add SameValue
-  {$DEFINE TestGrtLssMethods}    // Add `<`, `>`, `<=` and `>=`
+    {$DEFINE TestEquMethods}       // Add `=` and `<>`
+    {$UNDEF TestSameValueMethods}  // Don't add SameValue
+    {$DEFINE TestGrtLssMethods}    // Add `<`, `>`, `<=` and `>=`
 
-  {$DEFINE CustomType := TDateTime}
-  {$I 'ucCHXTestGroup.inc'}
-  {$POP}
+    {$DEFINE CustomType := TDateTime}
+    {$I 'ucCHXTestGroup.inc'}
+    {$POP}
   end;
 ```
 
@@ -123,9 +128,12 @@ FToString(Correct)])`, so `%0:s` is `Value` and `%1:s` is `Correct`.
 
 - `FToString` must exist for the type: `IntToStr`, `UIntToStr`,
   `FloatToStr`, `String`, `HexStr` or a custom function.
-- `TypeSameValue` must be a callable function with
+- `SameValueFunc` must be a callable function with
   `(A, B, Sigma) : Boolean` signature, for example `Math.SameValue`. Name the
   unit explicitly if `SameValue` is ambiguous.
+- When `Sigma` is `0` or `Default(...)`, `SameValueFunc` should apply the
+  default tolerance for the type. That default can be literally `0` or another
+  value that depends on the data type, as in `Math.SameValue`.
 - The include declares methods on `cCHXTestGroup` by default; for a descendant
   you must define `TestGroupClass` in the implementation section.
 - To disable a define, use `{$UNDEF}` before the include instead of

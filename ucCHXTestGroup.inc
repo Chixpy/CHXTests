@@ -7,8 +7,9 @@
 
   With this unit next methods can be declared an implemented:
     - `MustEqual`, `MustNotEqual` with `=` and `<>` comparisons
-    - `MustEqual`, `MustNotEqual` with a `<TypeSameValue>(Var1, Var2, Sigma)`
-      function.
+    - `MustEqual`, `MustNotEqual` with a `<SameValueFunc>(Var1, Var2, Sigma)`
+      function, and overloads without `Sigma` that use
+      `Default(CustomType)`.
     - `MustGreater`, `MustLess`, `MustGrtEqu`, `MustLssEqu` with `<`, `>`,
       `<=` and `>=` comparisons.
     - The corresponding `May*` soft assertions.
@@ -28,7 +29,7 @@
       {$UNDEF TestMethodsImpl}    // Don't add implementation
 
       {$DEFINE TestEquMethods}        // Add `=` and `<>`
-      {$DEFINE TestSameValueMethods} // Add <TypeSameValue>
+      {$DEFINE TestSameValueMethods} // Add <SameValueFunc>
       {$DEFINE TestGrtLssMethods}    // Add `<`, `>`, `<=` and `>=`
 
       {$DEFINE CustomType := <CustomType>} // Type for assertions
@@ -53,8 +54,8 @@
 
   // Same defines as in declaration of current type
   {$DEFINE TestEquMethods}     // `=` and `<>`
-  {$DEFINE TestSameValueMethods} // <TypeSameValue>
-  {$DEFINE TypeSameValue := <SameValueFunc>}
+  {$DEFINE TestSameValueMethods} // <SameValueFunc>
+  {$DEFINE SameValueFunc := <SameValueFunc>}
   {$DEFINE TestGrtLssMethods} // `<`, `>`, `<=` and `>=`
 
   {$DEFINE FToString := <FunctionToString>}
@@ -91,6 +92,12 @@ procedure MustEqual(const Value, Correct, Sigma: CustomType;
   Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
   overload;
 procedure MustNotEqual(const Value, Correct, Sigma : CustomType;
+  Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
+  overload;
+procedure MustEqual(const Value, Correct : CustomType;
+  Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
+  overload;
+procedure MustNotEqual(const Value, Correct : CustomType;
   Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
   overload;
 
@@ -156,7 +163,7 @@ procedure TestGroupClass.MustEqual(const Value, Correct, Sigma: CustomType;
   overload;
 begin
   Inc(NCaseAsserts);
-  if TypeSameValue(Value, Correct, Sigma) then Exit; // OK
+  if SameValueFunc(Value, Correct, Sigma) then Exit; // OK
 
   if Sender = '' then Sender := {$I %CURRENTROUTINE%};
   if Msg = '' then Msg := rsEqualFmt;
@@ -170,7 +177,35 @@ procedure TestGroupClass.MustNotEqual(const Value, Correct, Sigma : CustomType;
   overload;
 begin
   Inc(NCaseAsserts);
-  if not TypeSameValue(Value, Correct, Sigma) then Exit; // OK
+  if not SameValueFunc(Value, Correct, Sigma) then Exit; // OK
+
+  if Sender = '' then Sender := {$I %CURRENTROUTINE%};
+  if Msg = '' then Msg := rsNotEqualFmt;
+  if not Assigned(ErrAdrs) then ErrAdrs := CallerAddr;
+
+  MustFail(Sender, Format(Msg, [FToString(Value), FToString(Correct)]), ErrAdrs);
+end;
+
+procedure TestGroupClass.MustEqual(const Value, Correct : CustomType;
+  Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
+  overload;
+begin
+  Inc(NCaseAsserts);
+  if SameValueFunc(Value, Correct, Default(CustomType)) then Exit; // OK
+
+  if Sender = '' then Sender := {$I %CURRENTROUTINE%};
+  if Msg = '' then Msg := rsEqualFmt;
+  if not Assigned(ErrAdrs) then ErrAdrs := CallerAddr;
+
+  MustFail(Sender, Format(Msg, [FToString(Value), FToString(Correct)]), ErrAdrs);
+end;
+
+procedure TestGroupClass.MustNotEqual(const Value, Correct : CustomType;
+  Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
+  overload;
+begin
+  Inc(NCaseAsserts);
+  if not SameValueFunc(Value, Correct, Default(CustomType)) then Exit; // OK
 
   if Sender = '' then Sender := {$I %CURRENTROUTINE%};
   if Msg = '' then Msg := rsNotEqualFmt;
@@ -262,6 +297,12 @@ procedure MayEqual(const Value, Correct, Sigma: CustomType;
 procedure MayNotEqual(const Value, Correct, Sigma : CustomType;
   Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
   overload;
+procedure MayEqual(const Value, Correct : CustomType;
+  Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
+  overload;
+procedure MayNotEqual(const Value, Correct : CustomType;
+  Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
+  overload;
 
   {$ENDIF}
 
@@ -325,7 +366,7 @@ procedure TestGroupClass.MayEqual(const Value, Correct, Sigma: CustomType;
   overload;
 begin
   Inc(NCaseAsserts);
-  if TypeSameValue(Value, Correct, Sigma) then Exit; // OK
+  if SameValueFunc(Value, Correct, Sigma) then Exit; // OK
 
   if Sender = '' then Sender := {$I %CURRENTROUTINE%};
   if Msg = '' then Msg := rsEqualFmt;
@@ -339,7 +380,35 @@ procedure TestGroupClass.MayNotEqual(const Value, Correct, Sigma : CustomType;
   overload;
 begin
   Inc(NCaseAsserts);
-  if not TypeSameValue(Value, Correct, Sigma) then Exit; // OK
+  if not SameValueFunc(Value, Correct, Sigma) then Exit; // OK
+
+  if Sender = '' then Sender := {$I %CURRENTROUTINE%};
+  if Msg = '' then Msg := rsNotEqualFmt;
+  if not Assigned(ErrAdrs) then ErrAdrs := CallerAddr;
+
+  MayFail(Sender, Format(Msg, [FToString(Value), FToString(Correct)]), ErrAdrs);
+end;
+
+procedure TestGroupClass.MayEqual(const Value, Correct : CustomType;
+  Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
+  overload;
+begin
+  Inc(NCaseAsserts);
+  if SameValueFunc(Value, Correct, Default(CustomType)) then Exit; // OK
+
+  if Sender = '' then Sender := {$I %CURRENTROUTINE%};
+  if Msg = '' then Msg := rsEqualFmt;
+  if not Assigned(ErrAdrs) then ErrAdrs := CallerAddr;
+
+  MayFail(Sender, Format(Msg, [FToString(Value), FToString(Correct)]), ErrAdrs);
+end;
+
+procedure TestGroupClass.MayNotEqual(const Value, Correct : CustomType;
+  Sender : String = ''; Msg : String = ''; ErrAdrs: Pointer = nil);
+  overload;
+begin
+  Inc(NCaseAsserts);
+  if not SameValueFunc(Value, Correct, Default(CustomType)) then Exit; // OK
 
   if Sender = '' then Sender := {$I %CURRENTROUTINE%};
   if Msg = '' then Msg := rsNotEqualFmt;
